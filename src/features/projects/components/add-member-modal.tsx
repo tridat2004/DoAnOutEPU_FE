@@ -27,7 +27,7 @@ export function AddMemberModal({ projectId, open, onClose }: Props) {
       setServerError('')
 
       if (!selectedUserId || !selectedRoleId) {
-        setServerError('Vui long chon user va role')
+        setServerError('Please select a user and role.')
         return
       }
 
@@ -41,9 +41,7 @@ export function AddMemberModal({ projectId, open, onClose }: Props) {
       setSelectedRoleId('')
       onClose()
     } catch (error: any) {
-      setServerError(
-        error?.response?.data?.message || 'Khong the them thanh vien',
-      )
+      setServerError(error?.response?.data?.message || 'Unable to add member.')
     }
   }
 
@@ -52,9 +50,9 @@ export function AddMemberModal({ projectId, open, onClose }: Props) {
       <div className="w-full max-w-2xl rounded-3xl bg-white p-6 shadow-2xl">
         <div className="mb-6 flex items-start justify-between">
           <div>
-            <h2 className="text-2xl font-semibold text-slate-900">Them thanh vien</h2>
+            <h2 className="text-2xl font-semibold text-slate-900">Add member</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Chon user va role de them vao project
+              Select a user and role to add to the project.
             </p>
           </div>
 
@@ -62,32 +60,32 @@ export function AddMemberModal({ projectId, open, onClose }: Props) {
             onClick={onClose}
             className="rounded-xl border px-3 py-2 text-sm text-slate-600"
           >
-            Dong
+            Close
           </button>
         </div>
 
         <div className="space-y-4">
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">
-              Tim user
+              Search users
             </label>
             <input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Nhap ten, email, username..."
+              placeholder="Enter name, email, username..."
               className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-slate-400"
             />
           </div>
 
           <div>
             <label className="mb-2 block text-sm font-medium text-slate-700">
-              Chon user
+              Select user
             </label>
             <div className="max-h-60 space-y-2 overflow-auto rounded-2xl border border-slate-200 p-2">
               {usersLoading ? (
-                <p className="p-3 text-sm text-slate-500">Dang tai users...</p>
+                <p className="p-3 text-sm text-slate-500">Loading users...</p>
               ) : users.length === 0 ? (
-                <p className="p-3 text-sm text-slate-500">Khong co user nao</p>
+                <p className="p-3 text-sm text-slate-500">No users found.</p>
               ) : (
                 users.map((user) => (
                   <button
@@ -113,11 +111,11 @@ export function AddMemberModal({ projectId, open, onClose }: Props) {
 
           <div>
             <label className="mb-2 block text-sm font-medium text-slate-700">
-              Chon role
+              Select role
             </label>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {rolesLoading ? (
-                <p className="text-sm text-slate-500">Dang tai roles...</p>
+                <p className="text-sm text-slate-500">Loading roles...</p>
               ) : (
                 roles.map((role) => (
                   <button
@@ -150,7 +148,7 @@ export function AddMemberModal({ projectId, open, onClose }: Props) {
               onClick={onClose}
               className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-medium"
             >
-              Huy
+              Cancel
             </button>
             <button
               type="button"
@@ -158,7 +156,7 @@ export function AddMemberModal({ projectId, open, onClose }: Props) {
               disabled={addMemberMutation.isPending}
               className="rounded-2xl bg-slate-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-60"
             >
-              {addMemberMutation.isPending ? 'Dang them...' : 'Them thanh vien'}
+              {addMemberMutation.isPending ? 'Adding...' : 'Add member'}
             </button>
           </div>
         </div>

@@ -12,7 +12,7 @@ export function WorkspaceMembersPage() {
       <section>
         <div className="flex items-center gap-3">
           <h1 className="text-5xl font-semibold tracking-tight text-slate-900">
-            Người cộng tác
+            Collaborators
           </h1>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-lg font-semibold text-slate-700">
             {users.length} / 10
@@ -21,13 +21,13 @@ export function WorkspaceMembersPage() {
 
         <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
           <h3 className="text-xl font-semibold text-slate-900">
-            Nâng cấp để kiểm soát nhiều quyền hơn
+            Upgrade to control more permissions
           </h3>
           <p className="mt-3 text-sm leading-6 text-slate-600">
-            Quyết định ai có thể gửi lời mời, chỉnh sửa cài đặt Không gian làm việc và hơn thế nữa với Premium.
+            Decide who can send invites, edit workspace settings and more with Premium.
           </p>
           <button className="mt-4 text-sm font-semibold text-blue-700 hover:underline">
-            Dùng thử Premium miễn phí trong 14 ngày
+            Try Premium free for 14 days
           </button>
         </div>
       </section>
@@ -35,33 +35,34 @@ export function WorkspaceMembersPage() {
       <section className="rounded-2xl border border-slate-200 bg-white p-5">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-wrap gap-6 text-lg">
-            <button className="font-semibold text-blue-700">Thành viên ({users.length})</button>
-            <button className="text-slate-500">Khách một bảng thông tin (1)</button>
-            <button className="text-slate-500">Khách đa bảng thông tin (0)</button>
-            <button className="text-slate-500">Yêu cầu tham gia (0)</button>
+            <button className="font-semibold text-blue-700">Members ({users.length})</button>
+            <button className="text-slate-500">Single Board Guest (1)</button>
+            <button className="text-slate-500">Multi Board Guest (0)</button>
+            <button className="text-slate-500">Join Requests (0)</button>
           </div>
 
           <button className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700">
-            + Mời các thành viên Không gian làm việc
+            + Invite workspace members
           </button>
         </div>
 
         <div className="mt-6 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <p className="max-w-4xl text-sm leading-6 text-slate-600">
-            Các thành viên trong Không gian làm việc có thể xem và tham gia tất cả các bảng Không gian làm việc hiển thị và tạo ra các bảng mới trong Không gian làm việc.
+            Workspace members can view and join all visible workspace boards and create
+            new boards in the workspace.
           </p>
 
           <input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Lọc theo tên"
+            placeholder="Filter by name"
             className="min-w-[280px] rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none"
           />
         </div>
 
         {isError && (
           <div className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-600">
-            Không thể tải danh sách thành viên.
+            Failed to load members list.
           </div>
         )}
 
@@ -96,18 +97,18 @@ export function WorkspaceMembersPage() {
                 </div>
 
                 <div className="flex items-center text-sm text-slate-500">
-                  {user.isActive ? 'Đang hoạt động' : 'Tạm khóa'}
+                  {user.isActive ? 'Active' : 'Suspended'}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
                   <button className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700">
-                    Bảng (1)
+                    Boards (1)
                   </button>
                   <button className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700">
-                    Thành viên
+                    Member
                   </button>
                   <button className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700">
-                    Loại bỏ
+                    Remove
                   </button>
                 </div>
               </div>

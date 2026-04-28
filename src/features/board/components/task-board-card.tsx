@@ -60,7 +60,7 @@ export function TaskBoardCard({ task }: Props) {
         <h4 className="text-sm font-semibold text-slate-900">{task.title}</h4>
 
         <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-500">
-          {task.description || 'Chua co mo ta'}
+          {task.description || 'No description yet.'}
         </p>
 
         <div className="mt-4 flex items-center justify-between text-xs text-slate-500">

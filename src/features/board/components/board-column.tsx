@@ -41,7 +41,7 @@ export function BoardColumnComponent({ column }: Props) {
         >
           {column.tasks.length === 0 && (
             <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-4 text-sm text-slate-400">
-              Chua co task nao
+              No tasks yet
             </div>
           )}
 

@@ -69,7 +69,7 @@ export function TasksPage() {
               {project?.name || 'Tasks'}
             </h2>
             <p className="mt-2 text-sm text-slate-500">
-              Quan ly task theo dang list, filter, search va phan trang.
+              Manage tasks in list view with filters, search, and pagination.
             </p>
           </div>
 
@@ -77,7 +77,7 @@ export function TasksPage() {
             onClick={() => setOpenCreateModal(true)}
             className="rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white"
           >
-            + Tao task
+            + Create task
           </button>
         </div>
       </section>
@@ -88,7 +88,7 @@ export function TasksPage() {
             <input
               value={keywordInput}
               onChange={(e) => setKeywordInput(e.target.value)}
-              placeholder="Tim theo title, task code, description..."
+              placeholder="Search by title, task code, or description..."
               className="flex-1 rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-slate-400"
             />
 
@@ -96,7 +96,7 @@ export function TasksPage() {
               type="submit"
               className="rounded-2xl bg-slate-900 px-5 py-3 text-sm font-medium text-white"
             >
-              Tim kiem
+              Search
             </button>
           </div>
 
@@ -109,7 +109,7 @@ export function TasksPage() {
               }}
               className="rounded-2xl border border-slate-200 px-4 py-3 outline-none"
             >
-              <option value="">Tat ca status</option>
+              <option value="">All statuses</option>
               {statuses.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -125,7 +125,7 @@ export function TasksPage() {
               }}
               className="rounded-2xl border border-slate-200 px-4 py-3 outline-none"
             >
-              <option value="">Tat ca priority</option>
+              <option value="">All priorities</option>
               {priorities.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -141,7 +141,7 @@ export function TasksPage() {
               }}
               className="rounded-2xl border border-slate-200 px-4 py-3 outline-none"
             >
-              <option value="">Tat ca assignee</option>
+              <option value="">All assignees</option>
               {members.map((member) => (
                 <option key={member.user.id} value={member.user.id}>
                   {member.user.fullName}
@@ -173,23 +173,21 @@ export function TasksPage() {
 
       {!isLoading && isError && (
         <div className="rounded-3xl bg-red-50 p-6 text-red-600 shadow-sm">
-          Khong the tai danh sach task.
+          Unable to load the tasks list.
         </div>
       )}
 
       {!isLoading && !isError && tasks.length === 0 && (
         <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
-          <h3 className="text-xl font-semibold text-slate-900">
-            Chua co task nao
-          </h3>
+          <h3 className="text-xl font-semibold text-slate-900">No tasks yet</h3>
           <p className="mt-2 text-sm text-slate-500">
-            Tao task dau tien de bat dau theo doi cong viec.
+            Create your first task to start tracking work.
           </p>
           <button
             onClick={() => setOpenCreateModal(true)}
             className="mt-5 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-medium text-white"
           >
-            Tao task
+            Create task
           </button>
         </div>
       )}
@@ -205,10 +203,11 @@ export function TasksPage() {
           {meta && (
             <div className="flex flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm md:flex-row md:items-center md:justify-between">
               <div className="text-sm text-slate-500">
-                Trang <span className="font-semibold text-slate-900">{meta.page}</span> /{' '}
+                Page <span className="font-semibold text-slate-900">{meta.page}</span> /{' '}
                 <span className="font-semibold text-slate-900">{meta.totalPages}</span>
-                {' • '}
-                Tong <span className="font-semibold text-slate-900">{meta.total}</span> task
+                {' | '}
+                Total <span className="font-semibold text-slate-900">{meta.total}</span>{' '}
+                tasks
               </div>
 
               <div className="flex items-center gap-3">
@@ -217,7 +216,7 @@ export function TasksPage() {
                   onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
                   className="rounded-2xl border border-slate-200 px-4 py-2 text-sm disabled:opacity-50"
                 >
-                  ← Truoc
+                  Previous
                 </button>
 
                 <button
@@ -225,7 +224,7 @@ export function TasksPage() {
                   onClick={() => setPage((prev) => prev + 1)}
                   className="rounded-2xl border border-slate-200 px-4 py-2 text-sm disabled:opacity-50"
                 >
-                  Sau →
+                  Next
                 </button>
               </div>
             </div>

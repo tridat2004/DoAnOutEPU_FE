@@ -19,13 +19,13 @@ export function ProjectMembersPage() {
   const members = membersData?.data || []
 
   async function handleDelete(memberId: string) {
-    const confirmed = window.confirm('Ban co chac chan muon xoa thanh vien nay?')
+    const confirmed = window.confirm('Are you sure you want to remove this member?')
     if (!confirmed) return
 
     try {
       await deleteMemberMutation.mutateAsync(memberId)
     } catch {
-      window.alert('Khong the xoa thanh vien')
+      window.alert('Unable to remove this member.')
     }
   }
 
@@ -41,7 +41,7 @@ export function ProjectMembersPage() {
               {project?.name || 'Project'}
             </h1>
             <p className="mt-2 text-sm text-slate-300">
-              Quan ly thanh vien va vai tro trong project.
+              Manage project members and roles in this project.
             </p>
           </div>
 
@@ -50,35 +50,35 @@ export function ProjectMembersPage() {
               to={`/projects/${projectId}`}
               className="rounded-2xl border border-white/20 px-4 py-3 text-sm font-semibold text-white"
             >
-              ← Quay lai
+              Back
             </Link>
             <button
               onClick={() => setOpenAddModal(true)}
               className="rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-slate-900"
             >
-              + Them thanh vien
+              + Add member
             </button>
           </div>
         </div>
       </section>
 
       <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-        {isLoading && <p className="text-slate-500">Dang tai thanh vien...</p>}
+        {isLoading && <p className="text-slate-500">Loading members...</p>}
 
         {!isLoading && isError && (
-          <p className="text-red-500">Khong the tai danh sach thanh vien.</p>
+          <p className="text-red-500">Unable to load the members list.</p>
         )}
 
         {!isLoading && !isError && members.length === 0 && (
           <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center">
-            <p className="text-slate-500">Chua co thanh vien nao trong project.</p>
+            <p className="text-slate-500">No members in this project yet.</p>
           </div>
         )}
 
         {!isLoading && !isError && members.length > 0 && (
           <div className="overflow-hidden rounded-3xl border border-slate-100">
             <div className="hidden grid-cols-12 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-600 md:grid">
-              <div className="col-span-4">Thanh vien</div>
+              <div className="col-span-4">Member</div>
               <div className="col-span-3">Email</div>
               <div className="col-span-2">Role</div>
               <div className="col-span-2">Joined at</div>
@@ -115,7 +115,7 @@ export function ProjectMembersPage() {
                       onClick={() => handleDelete(member.id)}
                       className="rounded-xl border border-red-200 px-3 py-2 text-xs font-medium text-red-600"
                     >
-                      Xoa
+                      Remove
                     </button>
                   </div>
                 </div>

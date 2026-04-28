@@ -28,7 +28,7 @@ export function TaskCard({ projectId, task }: Props) {
       </div>
 
       <p className="line-clamp-3 min-h-[72px] text-sm leading-6 text-slate-500">
-        {task.description || 'Chua co mo ta cho task nay.'}
+        {task.description || 'No description for this task yet.'}
       </p>
 
       <div className="mt-5 grid grid-cols-2 gap-3">

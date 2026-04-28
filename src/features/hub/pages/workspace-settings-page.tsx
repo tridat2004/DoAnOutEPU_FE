@@ -9,7 +9,7 @@ export function WorkspaceSettingsPage() {
     <div className="space-y-8">
       <section>
         <h1 className="text-5xl font-semibold tracking-tight text-slate-900">
-          Các cài đặt Không gian làm việc
+          Workspace Settings
         </h1>
 
         <div className="mt-8 flex items-center gap-4">
@@ -19,11 +19,11 @@ export function WorkspaceSettingsPage() {
 
           <div>
             <h2 className="text-3xl font-semibold text-slate-900">
-              Trello Không gian làm việc
+              Trello Workspace
             </h2>
             <div className="mt-2 flex items-center gap-2 text-sm text-slate-500">
               <Lock size={14} />
-              <span>Riêng tư</span>
+              <span>Private</span>
             </div>
           </div>
         </div>
@@ -31,46 +31,46 @@ export function WorkspaceSettingsPage() {
 
       <section className="space-y-6">
         <SettingBlock
-          title="Khả năng hiển thị trong Không gian làm việc"
-          description="Riêng tư – Đây là Không gian làm việc riêng tư. Chỉ những người trong Không gian làm việc có thể truy cập hoặc nhìn thấy Không gian làm việc."
-          action="Thay đổi"
+          title="Workspace Visibility"
+          description="Private – This is a private workspace. Only people in the workspace can access or see the workspace."
+          action="Change"
         />
 
         <SettingBlock
-          title="Đang liên kết các Không gian làm việc Slack"
-          description="Liên kết các Không gian làm việc Slack và Trello với nhau để cộng tác trong các dự án từ Slack."
-          action="Thêm vào Slack"
+          title="Linking Workspace with Slack"
+          description="Link Slack and Trello workspaces together to collaborate on projects from Slack."
+          action="Add to Slack"
         />
 
         <div className="rounded-2xl bg-[#f3ebff] p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-lg font-semibold text-slate-900">
-                Nâng cấp lên gói Premium để có thêm tùy chọn cài đặt
+                Upgrade to Premium for more settings
               </p>
             </div>
             <button className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
-              Nâng cấp
+              Upgrade
             </button>
           </div>
 
           <div className="mt-6 space-y-6">
             <SettingBlock
-              title="Chính sách hạn chế từ các thành viên Không gian làm việc"
-              description="Bất kỳ ai cũng có thể được thêm vào Không gian làm việc này."
-              action="Thay đổi"
+              title="Workspace Member Restrictions"
+              description="Anyone can be added to this workspace."
+              action="Change"
               muted
             />
             <SettingBlock
-              title="Chính sách hạn chế tạo bảng"
-              description={`Hiện có ${boardCount} bảng trong Không gian làm việc. Thiết lập quyền tạo bảng sẽ được mở khóa khi nâng cấp.`}
-              action="Thay đổi"
+              title="Board Creation Policy"
+              description={`Currently ${boardCount} boards in workspace. Board creation permissions will be unlocked with upgrade.`}
+              action="Change"
               muted
             />
             <SettingBlock
-              title="Chính sách hạn chế xóa bảng"
-              description="Giới hạn này đang ở chế độ chỉ xem trong gói hiện tại."
-              action="Thay đổi"
+              title="Board Deletion Policy"
+              description="This limit is read-only in your current plan."
+              action="Change"
               muted
             />
           </div>

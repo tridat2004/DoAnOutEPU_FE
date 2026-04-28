@@ -57,7 +57,7 @@ export function CreateBoardModal({
       const payload = {
         name: title.trim(),
         projectKey: generateProjectKey(title),
-        description: 'Board được tạo từ modal Trello-style',
+        description: 'Board created from Trello-style modal',
       }
 
       const result = await createProjectMutation.mutateAsync(payload)
@@ -85,7 +85,7 @@ export function CreateBoardModal({
         </button>
 
         <h2 className="mb-4 text-center text-xl font-semibold text-slate-900">
-          Tạo bảng
+          Create Board
         </h2>
 
         <div className="mb-4 flex justify-center">
@@ -101,7 +101,7 @@ export function CreateBoardModal({
           </div>
         </div>
 
-        <p className="mb-2 text-sm font-medium text-slate-700">Phông nền</p>
+        <p className="mb-2 text-sm font-medium text-slate-700">Background</p>
 
         <div className="mb-3 grid grid-cols-4 gap-2">
           {imageBackgrounds.map((bg) => (
@@ -144,24 +144,22 @@ export function CreateBoardModal({
         </div>
 
         <label className="mb-2 block text-sm font-medium text-slate-700">
-          Tiêu đề bảng <span className="text-red-500">*</span>
+          Board Title <span className="text-red-500">*</span>
         </label>
 
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Nhập tiêu đề bảng"
+          placeholder="Enter board title"
           className="mb-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
         />
 
         {!title.trim() && (
-          <p className="mb-4 text-sm text-amber-600">
-            👋 Tiêu đề bảng là bắt buộc
-          </p>
+          <p className="mb-4 text-sm text-amber-600">Board title is required</p>
         )}
 
         <label className="mb-2 block text-sm font-medium text-slate-700">
-          Quyền xem
+          Visibility
         </label>
 
         <select
@@ -169,21 +167,21 @@ export function CreateBoardModal({
           onChange={(e) => setVisibility(e.target.value)}
           className="mb-4 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none"
         >
-          <option value="workspace">Không gian làm việc</option>
-          <option value="private">Riêng tư</option>
-          <option value="public">Công khai</option>
+          <option value="workspace">Workspace</option>
+          <option value="private">Private</option>
+          <option value="public">Public</option>
         </select>
 
         <div className="mb-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
-          Không gian làm việc này còn 7 bảng. Các không gian làm việc miễn phí
-          chỉ có thể có 10 bảng mở.
+          This workspace has 7 boards remaining. Free workspaces can have up to 10 open
+          boards.
         </div>
 
         <button
           type="button"
           className="mb-3 flex w-full items-center justify-center rounded-xl bg-violet-100 px-4 py-2.5 font-medium text-violet-700"
         >
-          🎒 Bắt đầu dùng thử miễn phí
+          Start free trial
         </button>
 
         <button
@@ -192,19 +190,19 @@ export function CreateBoardModal({
           disabled={!title.trim() || createProjectMutation.isPending}
           className="mb-3 w-full rounded-xl bg-blue-600 px-4 py-2.5 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
         >
-          {createProjectMutation.isPending ? 'Đang tạo...' : 'Tạo mới'}
+          {createProjectMutation.isPending ? 'Creating...' : 'Create'}
         </button>
 
         <button
           type="button"
           className="w-full rounded-xl bg-slate-100 px-4 py-2.5 font-medium text-slate-700"
         >
-          Bắt đầu với Mẫu
+          Start with templates
         </button>
 
         <p className="mt-4 text-xs leading-5 text-slate-500">
-          Bằng cách sử dụng hình ảnh từ Unsplash, bạn đồng ý với giấy phép và điều
-          khoản dịch vụ.
+          By using images from Unsplash, you agree to the license and terms of
+          service.
         </p>
       </div>
     </div>
@@ -212,6 +210,6 @@ export function CreateBoardModal({
 }
 
 /**
- * Alias để tương thích với các file cũ đang import CreateProjectModal
+ * Alias for compatibility with older files importing CreateProjectModal
  */
 export { CreateBoardModal as CreateProjectModal }

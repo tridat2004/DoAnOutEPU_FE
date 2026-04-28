@@ -59,7 +59,7 @@ export function ProjectTimelinePage() {
   if (isError || !timeline) {
     return (
       <div className="rounded-3xl bg-red-50 p-6 text-red-600 shadow-sm">
-        Khong the tai du lieu timeline.
+        Unable to load timeline data.
       </div>
     )
   }
@@ -71,12 +71,12 @@ export function ProjectTimelinePage() {
           <div>
             <h2 className="text-xl font-semibold text-slate-900">Timeline</h2>
             <p className="mt-1 text-sm text-slate-500">
-              View task theo thoi gian dang gantt-lite style.
+              View tasks over time in a gantt-lite style.
             </p>
           </div>
 
           <div className="text-sm text-slate-500">
-            {timeline.project.name} · {timeline.project.projectKey}
+            {timeline.project.name} | {timeline.project.projectKey}
           </div>
         </div>
       </div>
@@ -91,7 +91,7 @@ export function ProjectTimelinePage() {
             <div className="space-y-3 pt-4">
               {items.length === 0 && (
                 <div className="rounded-2xl bg-white p-4 text-sm text-slate-500">
-                  Chua co task nao de hien thi timeline.
+                  No tasks available to display on the timeline.
                 </div>
               )}
 
@@ -139,7 +139,7 @@ export function ProjectTimelinePage() {
               <div className="space-y-3 p-4">
                 {items.length === 0 && (
                   <div className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">
-                    Timeline trong.
+                    No timeline items.
                   </div>
                 )}
 

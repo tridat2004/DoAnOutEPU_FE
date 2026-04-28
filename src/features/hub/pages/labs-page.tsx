@@ -2,15 +2,15 @@ export function LabsPage() {
   const items = [
     {
       title: 'AI card suggestions',
-      description: 'Đề xuất nội dung thẻ và tóm tắt task bằng AI.',
+      description: 'AI-powered card content suggestions and task summaries.',
     },
     {
       title: 'Smart timeline',
-      description: 'Tự động nhóm task theo độ ưu tiên và thời hạn.',
+      description: 'Auto-group tasks by priority and deadline.',
     },
     {
       title: 'Board insights',
-      description: 'Phân tích sức khỏe bảng và điểm nghẽn công việc.',
+      description: 'Analyze board health and work bottlenecks.',
     },
   ]
 
@@ -19,7 +19,8 @@ export function LabsPage() {
       <section>
         <h1 className="text-5xl font-semibold tracking-tight text-slate-900">Labs</h1>
         <p className="mt-4 max-w-3xl text-sm leading-6 text-slate-600">
-          Khu vực thử nghiệm tính năng mới. Phase này là UI mô phỏng, sau đó có thể gắn AI summary, AI risk, smart board action vào đây.
+          Experimental feature area. This phase is UI mockup, will integrate AI summary,
+          AI risk, smart board actions later.
         </p>
       </section>
 
@@ -32,7 +33,7 @@ export function LabsPage() {
             <h3 className="text-xl font-semibold text-slate-900">{item.title}</h3>
             <p className="mt-3 text-sm leading-6 text-slate-600">{item.description}</p>
             <button className="mt-5 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700">
-              Bật thử nghiệm
+              Enable experiment
             </button>
           </div>
         ))}

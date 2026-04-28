@@ -31,26 +31,26 @@ export function HubHomeOnboardingPage() {
 
             <div className="px-8 py-8 text-center">
               <h1 className="mb-4 text-3xl font-semibold text-slate-900">
-                Tổ chức mọi thứ
+                Organize everything
               </h1>
 
               <p className="mx-auto mb-6 max-w-xl text-lg leading-8 text-slate-600">
-                Đặt tất cả mọi thứ ở một nơi và bắt đầu di chuyển mọi thứ về phía
-                trước với bảng Trello đầu tiên của bạn!
+                Put everything in one place and start moving forward with your first
+                Trello board.
               </p>
 
               <button
                 onClick={() => setOpenCreateBoard(true)}
                 className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700"
               >
-                Tạo một bảng Không gian làm việc
+                Create a Workspace Board
               </button>
 
               <button
                 onClick={() => setOpenCreateBoard(true)}
                 className="mt-4 block w-full text-center text-lg text-slate-600 underline underline-offset-4"
               >
-                Đã hiểu! Bỏ qua điều này.
+                Got it! Skip this.
               </button>
             </div>
           </div>
@@ -60,7 +60,7 @@ export function HubHomeOnboardingPage() {
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-5 flex items-center gap-2 text-slate-900">
               <Clock3 size={18} />
-              <span className="font-semibold">Đã xem gần đây</span>
+              <span className="font-semibold">Recently viewed</span>
             </div>
 
             <div className="space-y-4">
@@ -88,9 +88,7 @@ export function HubHomeOnboardingPage() {
                         <p className="truncate font-medium text-slate-800">
                           {project.name}
                         </p>
-                        <p className="text-sm text-slate-500">
-                          Trello Không gian làm việc
-                        </p>
+                        <p className="text-sm text-slate-500">Trello Workspace</p>
                       </div>
                     </div>
                   )
@@ -98,7 +96,7 @@ export function HubHomeOnboardingPage() {
             </div>
 
             <div className="mt-8">
-              <p className="mb-3 font-medium text-slate-700">Liên kết</p>
+              <p className="mb-3 font-medium text-slate-700">Links</p>
 
               <button
                 onClick={() => setOpenCreateBoard(true)}
@@ -107,7 +105,7 @@ export function HubHomeOnboardingPage() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-slate-100">
                   <Plus size={18} />
                 </div>
-                <span className="font-medium">Tạo bảng mới</span>
+                <span className="font-medium">Create new board</span>
               </button>
             </div>
           </div>

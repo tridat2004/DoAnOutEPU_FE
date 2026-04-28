@@ -27,18 +27,18 @@ export function ProjectCard({ project }: Props) {
       </div>
 
       <p className="line-clamp-3 min-h-[72px] text-sm leading-6 text-slate-500">
-        {project.description || 'Chua co mo ta cho project nay.'}
+        {project.description || 'No description for this project yet.'}
       </p>
 
       <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
         <div className="text-xs text-slate-500">
           Owner:{' '}
           <span className="font-medium text-slate-700">
-            {project.owner?.fullName || 'Chua ro'}
+            {project.owner?.fullName || 'Unknown'}
           </span>
         </div>
 
-        <span className="text-sm font-medium text-slate-900">Chi tiet →</span>
+        <span className="text-sm font-medium text-slate-900">Details -&gt;</span>
       </div>
     </Link>
   )

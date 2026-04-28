@@ -18,28 +18,28 @@ export function HubShellPage() {
       <div className="grid min-h-screen grid-cols-[276px_minmax(0,1fr)]">
         <aside className="border-r border-slate-200 bg-white px-6 py-8">
           <div>
-            <p className="text-lg font-semibold text-slate-900">Cài đặt cá nhân</p>
+            <p className="text-lg font-semibold text-slate-900">Personal settings</p>
           </div>
 
           <nav className="mt-6 space-y-1">
             <HubNavLink
               to="/hub/profile-display"
-              label="Hồ sơ và hiển thị"
+              label="Profile & Display"
               icon={<UserCircle2 size={18} />}
             />
             <HubNavLink
               to="/hub/activity"
-              label="Hoạt động"
+              label="Activity"
               icon={<History size={18} />}
             />
             <HubNavLink
               to="/hub/cards"
-              label="Thẻ"
+              label="Cards"
               icon={<ClipboardList size={18} />}
             />
             <HubNavLink
               to="/hub/workspace-settings"
-              label="Cài đặt"
+              label="Settings"
               icon={<Settings size={18} />}
             />
             <HubNavLink
@@ -50,29 +50,29 @@ export function HubShellPage() {
           </nav>
 
           <div className="mt-8 border-t border-slate-200 pt-8">
-            <p className="text-lg font-semibold text-slate-900">Không gian làm việc</p>
+            <p className="text-lg font-semibold text-slate-900">Workspace</p>
 
             <div className="mt-5 flex items-center gap-3">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 text-sm font-bold text-white">
                 T
               </div>
-              <span className="font-medium text-slate-800">Trello Không gian làm việc</span>
+              <span className="font-medium text-slate-800">Trello Workspace</span>
             </div>
 
             <nav className="mt-5 space-y-1">
               <HubNavLink
                 to="/hub/boards"
-                label="Bảng"
+                label="Boards"
                 icon={<LayoutGrid size={18} />}
               />
               <HubNavLink
                 to="/hub/members"
-                label="Thành viên"
+                label="Members"
                 icon={<Users size={18} />}
               />
               <HubNavLink
                 to="/hub/workspace-settings"
-                label="Cài đặt"
+                label="Settings"
                 icon={<Settings size={18} />}
               />
             </nav>

@@ -28,24 +28,24 @@ export function WorkspaceBoardsPage() {
     <div className="space-y-8">
       <section className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <h1 className="text-5xl font-semibold tracking-tight text-slate-900">Bảng</h1>
+          <h1 className="text-5xl font-semibold tracking-tight text-slate-900">Boards</h1>
         </div>
 
         <form onSubmit={handleSearchSubmit} className="flex flex-col gap-3 md:flex-row">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <select className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none">
-              <option>Hoạt động gần đây nhất</option>
+              <option>Most recently active</option>
             </select>
 
             <select className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none">
-              <option>Chọn bộ sưu tập</option>
+              <option>Choose collection</option>
             </select>
           </div>
 
           <input
             value={keywordInput}
             onChange={(e) => setKeywordInput(e.target.value)}
-            placeholder="Tìm kiếm các bảng"
+            placeholder="Search boards"
             className="min-w-[250px] rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none"
           />
         </form>
@@ -53,7 +53,7 @@ export function WorkspaceBoardsPage() {
 
       {isError && (
         <div className="rounded-2xl bg-red-50 p-4 text-sm text-red-600">
-          Không thể tải danh sách bảng.
+          Failed to load boards list.
         </div>
       )}
 
@@ -74,8 +74,8 @@ export function WorkspaceBoardsPage() {
             onClick={() => setOpenCreateModal(true)}
             className="flex h-[150px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-center transition hover:bg-slate-100"
           >
-            <span className="text-xl font-medium text-slate-700">Tạo bảng mới</span>
-            <span className="mt-2 text-sm text-slate-500">7 còn lại</span>
+            <span className="text-xl font-medium text-slate-700">Create new board</span>
+            <span className="mt-2 text-sm text-slate-500">7 remaining</span>
           </button>
 
           {projects.map((project) => (
@@ -87,7 +87,7 @@ export function WorkspaceBoardsPage() {
       {meta && meta.totalPages > 1 && (
         <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4">
           <div className="text-sm text-slate-500">
-            Trang <span className="font-semibold text-slate-900">{meta.page}</span> /{' '}
+            Page <span className="font-semibold text-slate-900">{meta.page}</span> /{' '}
             <span className="font-semibold text-slate-900">{meta.totalPages}</span>
           </div>
 
@@ -97,7 +97,7 @@ export function WorkspaceBoardsPage() {
               onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
               className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-50"
             >
-              ← Trước
+              Previous
             </button>
 
             <button
@@ -105,7 +105,7 @@ export function WorkspaceBoardsPage() {
               onClick={() => setPage((prev) => prev + 1)}
               className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-50"
             >
-              Sau →
+              Next
             </button>
           </div>
         </div>

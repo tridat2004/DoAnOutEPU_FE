@@ -25,7 +25,7 @@ export function HubHomePage() {
         <div className="flex items-center gap-3">
           <Clock3 size={24} className="text-slate-700" />
           <h2 className="text-4xl font-semibold tracking-tight text-slate-900">
-            Đã xem gần đây
+            Recently viewed
           </h2>
         </div>
 
@@ -51,7 +51,7 @@ export function HubHomePage() {
 
       <section>
         <h2 className="text-3xl font-semibold uppercase tracking-wide text-slate-800">
-          Các không gian làm việc của bạn
+          Your Workspaces
         </h2>
 
         <div className="mt-6 flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
@@ -61,9 +61,7 @@ export function HubHomePage() {
             </div>
 
             <div>
-              <p className="text-2xl font-semibold text-slate-900">
-                Trello Không gian làm việc
-              </p>
+              <p className="text-2xl font-semibold text-slate-900">Trello Workspace</p>
             </div>
           </div>
 
@@ -72,25 +70,25 @@ export function HubHomePage() {
               to="/hub/workspace-boards"
               className="rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-200"
             >
-              Bảng
+              Boards
             </Link>
             <Link
               to="/hub/members"
               className="rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-200"
             >
-              Thành viên
+              Members
             </Link>
             <Link
               to="/hub/workspace-settings"
               className="rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-200"
             >
-              Cài đặt
+              Settings
             </Link>
             <button
               className="rounded-xl bg-[#f3ebff] px-4 py-2.5 text-sm font-medium text-violet-700"
               type="button"
             >
-              Nâng cấp
+              Upgrade
             </button>
           </div>
         </div>
@@ -105,8 +103,8 @@ export function HubHomePage() {
               onClick={() => setOpenCreateModal(true)}
               className="flex h-[140px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-center transition hover:bg-slate-100"
             >
-              <span className="text-xl font-medium text-slate-700">Tạo bảng mới</span>
-              <span className="mt-2 text-sm text-slate-500">7 còn lại</span>
+              <span className="text-xl font-medium text-slate-700">Create new board</span>
+              <span className="mt-2 text-sm text-slate-500">7 remaining</span>
             </button>
           </div>
         )}
@@ -115,7 +113,7 @@ export function HubHomePage() {
       <section>
         <div className="flex items-center gap-3">
           <h2 className="text-3xl font-semibold uppercase tracking-wide text-slate-800">
-            Các không gian làm việc khác
+            Other Workspaces
           </h2>
           <Info size={18} className="text-blue-600" />
         </div>
@@ -129,7 +127,7 @@ export function HubHomePage() {
                     T
                   </div>
                   <span className="text-2xl font-semibold text-slate-900">
-                    Trello Không gian làm việc
+                    Trello Workspace
                   </span>
                 </div>
 

@@ -7,7 +7,7 @@ export function ProfileDisplayPage() {
     <div className="mx-auto max-w-4xl space-y-8">
       <section>
         <h1 className="text-5xl font-semibold tracking-tight text-slate-900">
-          Hồ sơ và hiển thị
+          Profile & Display
         </h1>
       </section>
 
@@ -17,31 +17,31 @@ export function ProfileDisplayPage() {
 
       <section className="rounded-2xl bg-[#f4f1fb] p-6">
         <h2 className="text-3xl font-semibold text-slate-900">
-          Quản lý thông tin cá nhân của bạn
+          Manage your personal information
         </h2>
         <p className="mt-4 text-sm leading-6 text-slate-600">
-          Đây là giao diện hồ sơ cá nhân kiểu Trello. Ở phase này mình đang hiển thị dữ liệu từ tài khoản hiện tại, chưa nối API cập nhật hồ sơ.
+          This is a Trello-style personal profile interface. Currently displaying data from your account, pending API integration for profile updates.
         </p>
       </section>
 
       <section className="space-y-6">
         <div>
-          <h3 className="text-3xl font-semibold text-slate-900">Về chúng tôi</h3>
+          <h3 className="text-3xl font-semibold text-slate-900">About</h3>
           <p className="mt-3 text-sm text-slate-500">
-            Các trường bắt buộc được đánh dấu bằng dấu hoa thị *
+            Required fields are marked with an asterisk *
           </p>
         </div>
 
         <ProfileField
-          label="Tên người dùng *"
+          label="Username *"
           value={user?.userName || ''}
-          helper="Luôn công khai. Hiển thị cho bất kỳ ai trên Internet."
+          helper="Always public. Visible to anyone on the Internet."
         />
 
         <ProfileTextarea
-          label="Lý lịch"
+          label="Bio"
           value=""
-          helper="Luôn công khai. Hiển thị cho bất kỳ ai trên Internet."
+          helper="Always public. Visible to anyone on the Internet."
         />
       </section>
     </div>

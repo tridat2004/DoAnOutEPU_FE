@@ -37,30 +37,30 @@ export function CardsPage() {
   return (
     <div className="space-y-8">
       <section className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-        <h1 className="text-5xl font-semibold tracking-tight text-slate-900">Thẻ</h1>
+        <h1 className="text-5xl font-semibold tracking-tight text-slate-900">Cards</h1>
 
         <div className="flex flex-wrap gap-3">
           <select className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none">
-            <option>Sắp xếp theo ngày đến hạn</option>
+            <option>Sort by due date</option>
           </select>
 
           <button className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-700">
-            Lọc thẻ
+            Filter cards
           </button>
 
           <button className="rounded-xl bg-slate-100 px-4 py-3 text-sm font-medium text-slate-400">
-            Xóa bộ lọc
+            Clear filters
           </button>
         </div>
       </section>
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="grid grid-cols-[2fr_1.2fr_1fr_1fr_1.2fr] gap-4 border-b border-slate-200 px-6 py-4 text-sm font-semibold text-slate-600">
-          <div>Thẻ</div>
-          <div>Danh sách</div>
-          <div>Nhãn</div>
-          <div>Ngày đến hạn</div>
-          <div>Bảng thông tin</div>
+          <div>Card</div>
+          <div>List</div>
+          <div>Priority</div>
+          <div>Due date</div>
+          <div>Board</div>
         </div>
 
         {isLoading &&
@@ -78,7 +78,7 @@ export function CardsPage() {
           ))}
 
         {!isLoading && cards.length === 0 && (
-          <div className="px-6 py-10 text-sm text-slate-500">Chưa có thẻ nào.</div>
+          <div className="px-6 py-10 text-sm text-slate-500">No cards yet.</div>
         )}
 
         {!isLoading &&
@@ -96,14 +96,14 @@ export function CardsPage() {
                     {new Date(card.dueDate).toLocaleDateString()}
                   </span>
                 ) : (
-                  <span className="text-slate-400">Không có</span>
+                  <span className="text-slate-400">None</span>
                 )}
               </div>
               <div className="flex items-center gap-3">
                 <div className="h-8 w-8 rounded bg-blue-600" />
                 <div>
                   <p className="font-medium text-slate-800">{card.boardName}</p>
-                  <p className="text-xs text-slate-500">Trello Không gian làm việc</p>
+                  <p className="text-xs text-slate-500">Trello Workspace</p>
                 </div>
               </div>
             </div>

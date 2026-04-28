@@ -6,10 +6,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { registerApi } from '../api/auth.api'
 
 const registerSchema = z.object({
-  email: z.string().min(1, 'Email khong duoc de trong').email('Email khong hop le'),
-  fullName: z.string().min(1, 'Full name khong duoc de trong'),
-  username: z.string().min(1, 'Username khong duoc de trong'),
-  password: z.string().min(8, 'Password toi thieu 8 ky tu'),
+  email: z.string().min(1, 'Email is required').email('Invalid email address'),
+  fullName: z.string().min(1, 'Full name is required'),
+  username: z.string().min(1, 'Username is required'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
 })
 
 type RegisterFormValues = z.infer<typeof registerSchema>
@@ -38,18 +38,16 @@ export function RegisterPage() {
       await registerApi(values)
       navigate('/login', { replace: true })
     } catch (error: any) {
-      setServerError(
-        error?.response?.data?.message || 'Dang ky that bai. Vui long thu lai.',
-      )
+      setServerError(error?.response?.data?.message || 'Sign up failed. Please try again.')
     }
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center px-4">
+    <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-semibold mb-2">Dang ky</h1>
-        <p className="text-sm text-slate-500 mb-6">
-          Tao tai khoan moi de su dung he thong
+        <h1 className="mb-2 text-2xl font-semibold">Sign up</h1>
+        <p className="mb-6 text-sm text-slate-500">
+          Create a new account to use the system
         </p>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -59,7 +57,7 @@ export function RegisterPage() {
               type="email"
               {...register('email')}
               className="w-full rounded-xl border px-3 py-2 outline-none focus:ring-2 focus:ring-slate-300"
-              placeholder="Nhap email"
+              placeholder="Enter email"
             />
             {errors.email && (
               <p className="mt-1 text-sm text-red-500">{errors.email.message}</p>
@@ -72,7 +70,7 @@ export function RegisterPage() {
               type="text"
               {...register('fullName')}
               className="w-full rounded-xl border px-3 py-2 outline-none focus:ring-2 focus:ring-slate-300"
-              placeholder="Nhap ho ten"
+              placeholder="Enter full name"
             />
             {errors.fullName && (
               <p className="mt-1 text-sm text-red-500">{errors.fullName.message}</p>
@@ -85,7 +83,7 @@ export function RegisterPage() {
               type="text"
               {...register('username')}
               className="w-full rounded-xl border px-3 py-2 outline-none focus:ring-2 focus:ring-slate-300"
-              placeholder="Nhap username"
+              placeholder="Enter username"
             />
             {errors.username && (
               <p className="mt-1 text-sm text-red-500">{errors.username.message}</p>
@@ -98,7 +96,7 @@ export function RegisterPage() {
               type="password"
               {...register('password')}
               className="w-full rounded-xl border px-3 py-2 outline-none focus:ring-2 focus:ring-slate-300"
-              placeholder="Nhap password"
+              placeholder="Enter password"
             />
             {errors.password && (
               <p className="mt-1 text-sm text-red-500">{errors.password.message}</p>
@@ -116,14 +114,14 @@ export function RegisterPage() {
             disabled={isSubmitting}
             className="w-full rounded-xl bg-slate-900 px-4 py-2 text-white disabled:opacity-50"
           >
-            {isSubmitting ? 'Dang xu ly...' : 'Dang ky'}
+            {isSubmitting ? 'Processing...' : 'Sign up'}
           </button>
         </form>
 
         <p className="mt-4 text-sm text-slate-600">
-          Da co tai khoan?{' '}
+          Already have an account?{' '}
           <Link to="/login" className="font-medium text-slate-900 underline">
-            Dang nhap
+            Sign in
           </Link>
         </p>
       </div>

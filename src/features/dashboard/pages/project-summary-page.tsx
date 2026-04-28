@@ -36,7 +36,7 @@ export function ProjectSummaryPage() {
   if (isError || !dashboard) {
     return (
       <div className="rounded-3xl bg-red-50 p-6 text-red-600 shadow-sm">
-        Khong the tai dashboard project.
+        Unable to load the project dashboard.
       </div>
     )
   }
@@ -47,7 +47,7 @@ export function ProjectSummaryPage() {
         <StatCard
           title="Total Tasks"
           value={String(dashboard.taskSummary.totalTasks)}
-          subtitle="Tong so task trong project"
+          subtitle="Total tasks in project"
           icon={<ListTodo size={18} />}
         />
         <StatCard
@@ -56,7 +56,7 @@ export function ProjectSummaryPage() {
             dashboard.taskSummary.byStatus.find((item) => item.code === 'in_progress')
               ?.count || 0,
           )}
-          subtitle="Task dang xu ly"
+          subtitle="Tasks in progress"
           icon={<Clock3 size={18} />}
         />
         <StatCard
@@ -64,13 +64,13 @@ export function ProjectSummaryPage() {
           value={String(
             dashboard.taskSummary.byStatus.find((item) => item.code === 'done')?.count || 0,
           )}
-          subtitle="Task da hoan thanh"
+          subtitle="Completed tasks"
           icon={<CheckCircle2 size={18} />}
         />
         <StatCard
           title="Overdue"
           value={String(dashboard.dueSummary.overdueTasks)}
-          subtitle="Task qua han"
+          subtitle="Overdue tasks"
           icon={<AlertTriangle size={18} />}
         />
       </section>
@@ -103,7 +103,9 @@ export function ProjectSummaryPage() {
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Recommended actions</h3>
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Recommended actions
+                  </h3>
                   <ul className="mt-3 space-y-2">
                     {aiSummary.recommendedActions.map((action, index) => (
                       <li
@@ -117,7 +119,7 @@ export function ProjectSummaryPage() {
                 </div>
               </div>
             ) : (
-              <p className="mt-4 text-sm text-slate-500">Chua co du lieu AI summary.</p>
+              <p className="mt-4 text-sm text-slate-500">No AI summary data yet.</p>
             )}
           </div>
 
@@ -158,7 +160,9 @@ export function ProjectSummaryPage() {
                 <BadgeTone value={aiRisk.projectRiskLevel} />
 
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Tasks needing attention</h3>
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Tasks needing attention
+                  </h3>
                   <div className="mt-3 space-y-3">
                     {aiRisk.tasksNeedingAttention.map((item, index) => (
                       <div
@@ -166,7 +170,7 @@ export function ProjectSummaryPage() {
                         className="rounded-2xl bg-amber-50 p-4"
                       >
                         <p className="text-sm font-semibold text-slate-900">
-                          {item.taskCode} · {item.title}
+                          {item.taskCode} | {item.title}
                         </p>
                         <p className="mt-2 text-sm text-slate-600">{item.reason}</p>
                       </div>
@@ -175,7 +179,9 @@ export function ProjectSummaryPage() {
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Overloaded members</h3>
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Overloaded members
+                  </h3>
                   <div className="mt-3 space-y-2">
                     {aiRisk.overloadedMembers.map((member, index) => (
                       <div
@@ -194,7 +200,7 @@ export function ProjectSummaryPage() {
                 </div>
               </div>
             ) : (
-              <p className="mt-4 text-sm text-slate-500">Chua co du lieu AI risk summary.</p>
+              <p className="mt-4 text-sm text-slate-500">No AI risk summary data yet.</p>
             )}
           </div>
 
@@ -203,7 +209,7 @@ export function ProjectSummaryPage() {
 
             <div className="mt-5 space-y-3">
               {dashboard.recentActivities.length === 0 && (
-                <p className="text-sm text-slate-500">Chua co activity nao.</p>
+                <p className="text-sm text-slate-500">No activity yet.</p>
               )}
 
               {dashboard.recentActivities.map((item) => (
@@ -215,7 +221,7 @@ export function ProjectSummaryPage() {
                     {item.changedBy.fullName}
                   </p>
                   <p className="mt-1 text-sm text-slate-600">
-                    Da thay doi <span className="font-medium">{item.fieldName}</span> trong{' '}
+                    Changed <span className="font-medium">{item.fieldName}</span> in{' '}
                     <span className="font-medium">{item.task.taskCode}</span>
                   </p>
                   <p className="mt-2 text-xs text-slate-500">

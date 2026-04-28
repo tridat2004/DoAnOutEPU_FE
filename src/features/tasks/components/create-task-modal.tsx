@@ -11,11 +11,11 @@ import {
 } from '../hooks/use-tasks'
 
 const createTaskSchema = z.object({
-  title: z.string().min(1, 'Title khong duoc de trong'),
+  title: z.string().min(1, 'Title is required'),
   description: z.string().optional(),
-  taskTypeId: z.string().min(1, 'Task type khong duoc de trong'),
-  statusId: z.string().min(1, 'Status khong duoc de trong'),
-  priorityId: z.string().min(1, 'Priority khong duoc de trong'),
+  taskTypeId: z.string().min(1, 'Task type is required'),
+  statusId: z.string().min(1, 'Status is required'),
+  priorityId: z.string().min(1, 'Priority is required'),
   assigneeUserId: z.string().optional(),
   estimatedHours: z.string().optional(),
   dueDate: z.string().optional(),
@@ -91,9 +91,7 @@ export function CreateTaskModal({ projectId, open, onClose }: Props) {
       reset()
       onClose()
     } catch (error: any) {
-      setServerError(
-        error?.response?.data?.message || 'Khong the tao task. Vui long thu lai.',
-      )
+      setServerError(error?.response?.data?.message || 'Unable to create task. Please try again.')
     }
   }
 
@@ -102,9 +100,10 @@ export function CreateTaskModal({ projectId, open, onClose }: Props) {
       <div className="w-full max-w-3xl rounded-3xl bg-white p-6 shadow-2xl">
         <div className="mb-6 flex items-start justify-between">
           <div>
-            <h2 className="text-2xl font-semibold text-slate-900">Tao task moi</h2>
+            <h2 className="text-2xl font-semibold text-slate-900">Create task</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Tao task moi cho project, gan assignee, priority va estimate.
+              Create a new task for the project, assign an owner, priority, and
+              estimate.
             </p>
           </div>
 
@@ -112,7 +111,7 @@ export function CreateTaskModal({ projectId, open, onClose }: Props) {
             onClick={onClose}
             className="rounded-xl border px-3 py-2 text-sm text-slate-600"
           >
-            Dong
+            Close
           </button>
         </div>
 
@@ -124,7 +123,7 @@ export function CreateTaskModal({ projectId, open, onClose }: Props) {
             <input
               {...register('title')}
               className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-slate-400"
-              placeholder="VD: Build login page"
+              placeholder="Eg: Build login page"
             />
             {errors.title && (
               <p className="mt-1 text-sm text-red-500">{errors.title.message}</p>
@@ -139,7 +138,7 @@ export function CreateTaskModal({ projectId, open, onClose }: Props) {
               {...register('description')}
               rows={4}
               className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-slate-400"
-              placeholder="Mo ta task"
+              placeholder="Describe the task"
             />
           </div>
 
@@ -211,7 +210,7 @@ export function CreateTaskModal({ projectId, open, onClose }: Props) {
                 {...register('assigneeUserId')}
                 className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none"
               >
-                <option value="">Chua gan</option>
+                <option value="">Unassigned</option>
                 {members.map((member) => (
                   <option key={member.user.id} value={member.user.id}>
                     {member.user.fullName} - {member.role.name}
@@ -229,7 +228,7 @@ export function CreateTaskModal({ projectId, open, onClose }: Props) {
                 min={0}
                 {...register('estimatedHours')}
                 className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-slate-400"
-                placeholder="VD: 8"
+                placeholder="Eg: 8"
               />
             </div>
 
@@ -257,14 +256,14 @@ export function CreateTaskModal({ projectId, open, onClose }: Props) {
               onClick={onClose}
               className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-medium"
             >
-              Huy
+              Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
               className="rounded-2xl bg-slate-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-60"
             >
-              {isSubmitting ? 'Dang tao...' : 'Tao task'}
+              {isSubmitting ? 'Creating...' : 'Create task'}
             </button>
           </div>
         </form>

@@ -31,7 +31,7 @@ export function TaskDetailPage() {
       })
       setCommentContent('')
     } catch {
-      window.alert('Khong the tao comment')
+      window.alert('Unable to create the comment.')
     }
   }
 
@@ -50,7 +50,7 @@ export function TaskDetailPage() {
   if (isError || !task) {
     return (
       <div className="rounded-3xl bg-red-50 p-6 text-red-600 shadow-sm">
-        Khong the tai chi tiet task.
+        Unable to load task details.
       </div>
     )
   }
@@ -65,7 +65,7 @@ export function TaskDetailPage() {
             </div>
             <h1 className="mt-3 text-3xl font-semibold">{task.title}</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">
-              {task.description || 'Chua co mo ta cho task nay.'}
+              {task.description || 'No description for this task yet.'}
             </p>
           </div>
 
@@ -74,7 +74,7 @@ export function TaskDetailPage() {
               to={`/projects/${projectId}/list`}
               className="rounded-2xl border border-white/20 px-4 py-3 text-sm font-semibold text-white"
             >
-              ← Back to list
+              Back to list
             </Link>
           </div>
         </div>
@@ -83,7 +83,7 @@ export function TaskDetailPage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-semibold text-slate-900">Thong tin task</h2>
+            <h2 className="text-xl font-semibold text-slate-900">Task details</h2>
 
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <InfoCard label="Status" value={task.status?.name || '-'} />
@@ -109,7 +109,7 @@ export function TaskDetailPage() {
                 value={commentContent}
                 onChange={(e) => setCommentContent(e.target.value)}
                 rows={4}
-                placeholder="Nhap comment..."
+                placeholder="Enter a comment..."
                 className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-slate-400"
               />
 
@@ -119,14 +119,14 @@ export function TaskDetailPage() {
                   disabled={createCommentMutation.isPending}
                   className="rounded-2xl bg-slate-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-60"
                 >
-                  {createCommentMutation.isPending ? 'Dang gui...' : 'Gui comment'}
+                  {createCommentMutation.isPending ? 'Sending...' : 'Post comment'}
                 </button>
               </div>
             </form>
 
             <div className="mt-6 space-y-4">
               {comments.length === 0 && (
-                <p className="text-sm text-slate-500">Chua co comment nao.</p>
+                <p className="text-sm text-slate-500">No comments yet.</p>
               )}
 
               {comments.map((comment) => (
@@ -160,7 +160,7 @@ export function TaskDetailPage() {
 
             <div className="mt-5 space-y-4">
               {histories.length === 0 && (
-                <p className="text-sm text-slate-500">Chua co lich su thay doi.</p>
+                <p className="text-sm text-slate-500">No change history yet.</p>
               )}
 
               {histories.map((history) => (
@@ -172,10 +172,10 @@ export function TaskDetailPage() {
                     {history.changedBy.fullName}
                   </p>
                   <p className="mt-1 text-sm text-slate-600">
-                    Da thay doi <span className="font-medium">{history.fieldName}</span>
+                    Changed <span className="font-medium">{history.fieldName}</span>
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    {history.oldValue || 'null'} → {history.newValue || 'null'}
+                    {history.oldValue || 'null'} -&gt; {history.newValue || 'null'}
                   </p>
                   <p className="mt-2 text-xs text-slate-500">
                     {new Date(history.createdAt).toLocaleString()}

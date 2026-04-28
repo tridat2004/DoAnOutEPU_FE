@@ -30,14 +30,14 @@ export function ProjectHeader({ project }: Props) {
             </h1>
 
             <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-500">
-              {project.description || 'Chua co mo ta cho project nay.'}
+              {project.description || 'No description for this project yet.'}
             </p>
 
             <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-slate-500">
               <div>
                 Owner:{' '}
                 <span className="font-medium text-slate-700">
-                  {project.owner?.fullName || 'Chua ro'}
+                  {project.owner?.fullName || 'Unknown'}
                 </span>
               </div>
 

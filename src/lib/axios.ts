@@ -3,7 +3,7 @@ import { useAuthStore } from '../features/auth/store/auth-store'
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
-  withCredentials: true, // tự động gửi cookie mỗi request
+  withCredentials: true, // send cookies automatically with each request
   headers: {
     'Content-Type': 'application/json',
   },

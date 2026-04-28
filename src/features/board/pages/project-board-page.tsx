@@ -48,7 +48,7 @@ export function ProjectBoardPage() {
   if (isError || !board) {
     return (
       <div className="rounded-3xl bg-red-50 p-6 text-red-600 shadow-sm">
-        Khong the tai du lieu board.
+        Unable to load board data.
       </div>
     )
   }
@@ -121,7 +121,7 @@ export function ProjectBoardPage() {
       })
     } catch {
       setLocalColumns(prevColumns)
-      window.alert('Khong the cap nhat status task')
+      window.alert('Unable to update the task status.')
     }
   }
 
@@ -132,12 +132,12 @@ export function ProjectBoardPage() {
           <div>
             <h2 className="text-xl font-semibold text-slate-900">Board</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Quan ly task theo status dang Kanban style.
+              Manage tasks by status in a Kanban-style board.
             </p>
           </div>
 
           <div className="text-sm text-slate-500">
-            {board.project.name} · {board.project.projectKey}
+            {board.project.name} | {board.project.projectKey}
           </div>
         </div>
       </div>

@@ -22,7 +22,7 @@ export function ProjectShellPage() {
   if (isError || !project) {
     return (
       <div className="rounded-3xl bg-red-50 p-6 text-red-600 shadow-sm">
-        Khong the tai du lieu project.
+        Unable to load project data.
       </div>
     )
   }
