@@ -1,15 +1,14 @@
 import { CSS } from '@dnd-kit/utilities'
 import { useSortable } from '@dnd-kit/sortable'
-import { Link, useParams } from 'react-router-dom'
+import { Clock3 } from 'lucide-react'
 import type { BoardTaskItem } from '../api/board.api'
 
 type Props = {
   task: BoardTaskItem
+  onOpen?: (task: BoardTaskItem) => void
 }
 
-export function TaskBoardCard({ task }: Props) {
-  const { projectId = '' } = useParams()
-
+export function TaskBoardCard({ task, onOpen }: Props) {
   const {
     attributes,
     listeners,
@@ -32,16 +31,17 @@ export function TaskBoardCard({ task }: Props) {
 
   return (
     <div ref={setNodeRef} style={style}>
-      <Link
-        to={`/projects/${projectId}/tasks/${task.id}`}
-        className={`block rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition ${
+      <div
+        role="button"
+        onClick={() => onOpen?.(task)}
+        className={`cursor-pointer rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition ${
           isDragging ? 'opacity-60' : 'hover:-translate-y-0.5 hover:shadow-md'
         }`}
       >
         <div
           {...attributes}
           {...listeners}
-          onClick={(e) => e.preventDefault()}
+          onClick={(e) => e.stopPropagation()}
           className="mb-3 cursor-grab rounded-xl bg-slate-50 px-3 py-2 text-xs font-medium text-slate-500 active:cursor-grabbing"
         >
           Drag
@@ -65,9 +65,19 @@ export function TaskBoardCard({ task }: Props) {
 
         <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
           <span>{task.assignee?.fullName || 'Unassigned'}</span>
-          <span>{task.estimatedHours ? `${task.estimatedHours}h` : '-'}</span>
+
+          <div className="flex items-center gap-3">
+            {task.dueDate ? (
+              <span className="inline-flex items-center gap-1">
+                <Clock3 size={13} />
+                {new Date(task.dueDate).toLocaleDateString('vi-VN')}
+              </span>
+            ) : null}
+
+            <span>{task.estimatedHours ? `${task.estimatedHours}h` : '-'}</span>
+          </div>
         </div>
-      </Link>
+      </div>
     </div>
   )
 }

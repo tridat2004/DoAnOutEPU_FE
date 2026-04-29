@@ -26,9 +26,10 @@ export function TaskDetailPage() {
     if (!commentContent.trim()) return
 
     try {
-      await createCommentMutation.mutateAsync({
-        content: commentContent.trim(),
-      })
+      const formData = new FormData()
+      formData.append('content', commentContent.trim())
+
+      await createCommentMutation.mutateAsync(formData)
       setCommentContent('')
     } catch {
       window.alert('Unable to create the comment.')

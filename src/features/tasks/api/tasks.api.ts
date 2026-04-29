@@ -1,8 +1,10 @@
 import { api } from '../../../lib/axios'
 import type {
-    CreateTaskCommentPayload,
+    CreateTaskCommentResponse,
     CreateTaskPayload,
     ProjectMembersResponse,
+    TaskActivitiesResponse,
+    TaskCommentReactionSummary,
     TaskCommentsResponse,
     TaskDetailResponse,
     TaskHistoriesResponse,
@@ -12,8 +14,20 @@ import type {
     TaskTypeListResponse,
     UpdateTaskPayload,
 } from '../types/task.types'
-import type { ApiResponse } from '../../auth/types/auth.types'
-
+import type {
+  CreateTaskAttachmentsResponse,
+  DeleteTaskAttachmentResponse,
+  TaskAttachmentsResponse,
+} from '../types/task.types'
+type TaskCommentReactionResponse = {
+  status_code: number
+  message: string
+  error: string | null
+  data: {
+    commentId: string
+    reactions: TaskCommentReactionSummary[]
+  }
+}
 export async function getTasksApi(
     projectId: string,
     params?: {
@@ -52,8 +66,20 @@ export async function getTaskCommentsApi(projectId: string, taskId: string) {
     return response.data
 }
 
-export async function createTaskCommentApi(projectId: string, taskId: string, payload: CreateTaskCommentPayload) {
-    const response = await api.post<ApiResponse<unknown>>(`/projects/${projectId}/tasks/${taskId}/comments`, payload);
+export async function createTaskCommentApi(
+    projectId: string,
+    taskId: string,
+    payload: FormData
+) {
+    const response = await api.post<CreateTaskCommentResponse>(
+        `/projects/${projectId}/tasks/${taskId}/comments`,
+        payload,
+        {
+            headers: {
+                'Content-Type' : 'multipart/form-data',
+            },
+        }
+    );
     return response.data
 }
 
@@ -82,4 +108,89 @@ export async function getProjectMembersForTaskApi(projectId: string) {
         `/projects/${projectId}/members`,
     )
     return response.data
+}
+export async function getTaskActivitiesApi(projectId: string, taskId: string) {
+    const response = await api.get<TaskActivitiesResponse>(
+        `/projects/${projectId}/activity`,
+        {
+            params: {
+                page: 1,
+                limit: 100,
+            },
+        },
+    );
+
+    const filtered = (response.data.data || []).filter((item) => {
+        if (item.targetId === taskId) return true;
+
+        const metadataTaskId =
+            item.metadata && typeof item.metadata === 'object'
+                ? (item.metadata.taskId as string | undefined)
+                : undefined;
+
+        return metadataTaskId === taskId;
+    });
+
+    return {
+        ...response.data,
+        data: filtered,
+    };
+}
+
+export async function updateTaskCommentApi(projectId: string, taskId: string, commentId: string, payload: {content: string}){
+    const response = await api.patch(`/projects/${projectId}/tasks/${taskId}/comments/${commentId}`, payload);
+    return response.data;
+}
+
+export async function deleteTaskCommentApi(projectId: string, taskId: string, commentId: string){
+    const response = await api.delete(`/projects/${projectId}/tasks/${taskId}/comments/${commentId}`);
+    return response.data;
+}
+
+export async function addTaskCommentReactionApi(projectId: string, taskId: string, commentId: string, payload: {emoji: string}){
+    const response = await api.post<TaskCommentReactionResponse>(`/projects/${projectId}/tasks/${taskId}/comments/${commentId}/reactions`, payload)
+    return response.data;
+}
+
+export async function removeTaskCommentReactionApi(projectId: string, taskId: string, commentId: string , emoji: string){
+    const response = await api.delete<TaskCommentReactionResponse>( `/projects/${projectId}/tasks/${taskId}/comments/${commentId}/reactions`,{params: {emoji}});
+    return response.data;
+}
+
+export async function getTaskAttachments(projectId: string, taskId: string) {
+  const response = await api.get<TaskAttachmentsResponse>(
+    `/projects/${projectId}/tasks/${taskId}/attachments`,
+  )
+
+  return response.data
+}
+
+export async function createTaskAttachments(
+  projectId: string,
+  taskId: string,
+  formData: FormData,
+) {
+  const response = await api.post<CreateTaskAttachmentsResponse>(
+    `/projects/${projectId}/tasks/${taskId}/attachments`,
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    },
+  )
+
+  return response.data
+}
+
+export async function deleteTaskAttachment(
+  projectId: string,
+  taskId: string,
+  attachmentId: string,
+) {
+  const response = await api.delete<DeleteTaskAttachmentResponse>(
+    `/projects/${projectId}/tasks/${taskId}/attachments/${attachmentId}`,
+  )
+
+  return response.data
 }

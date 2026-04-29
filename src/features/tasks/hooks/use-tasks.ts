@@ -11,7 +11,16 @@ import {
     getTasksApi,
     getTaskTypesApi,
     updateTaskApi,
+    getTaskActivitiesApi,
+    updateTaskCommentApi,
+    deleteTaskCommentApi,
+    removeTaskCommentReactionApi,
+    addTaskCommentReactionApi,
+    getTaskAttachments,
+    createTaskAttachments,
+    deleteTaskAttachment,
 } from '../api/tasks.api'
+import type { CreateTaskPayload } from '../types/task.types'
 
 export function useTasks(
     projectId?: string,
@@ -43,12 +52,14 @@ export function useCreateTask(projectId: string) {
     const queryClient = useQueryClient()
 
     return useMutation({
-        mutationFn: createTaskApi.bind(null, projectId),
+        mutationFn: (payload: CreateTaskPayload) => createTaskApi(projectId, payload),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['tasks', projectId] })
             queryClient.invalidateQueries({ queryKey: ['board', projectId] })
+            queryClient.invalidateQueries({ queryKey: ['tasks', projectId] })
             queryClient.invalidateQueries({ queryKey: ['timeline', projectId] })
             queryClient.invalidateQueries({ queryKey: ['dashboard', projectId] })
+            queryClient.invalidateQueries({ queryKey: ['activity'] })
+            queryClient.invalidateQueries({ queryKey: ['project-activity', projectId] })
         },
     })
 }
@@ -81,11 +92,16 @@ export function useCreateTaskComment(projectId: string, taskId: string) {
     const queryClient = useQueryClient()
 
     return useMutation({
-        mutationFn: (payload: { content: string }) =>
+        mutationFn: (payload: FormData) =>
             createTaskCommentApi(projectId, taskId, payload),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['task-comments', projectId, taskId] })
+            queryClient.invalidateQueries({ queryKey: ['task-histories', projectId, taskId] })
             queryClient.invalidateQueries({ queryKey: ['dashboard', projectId] })
+            queryClient.invalidateQueries({ queryKey: ['activity'] })
+            queryClient.invalidateQueries({ queryKey: ['project-activity', projectId] })
+            queryClient.invalidateQueries({ queryKey: ['notifications'] })
+            queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] })
         },
     })
 }
@@ -124,5 +140,112 @@ export function useProjectMembersForTask(projectId?: string) {
         queryKey: ['project-members-for-task', projectId],
         queryFn: () => getProjectMembersForTaskApi(projectId!),
         enabled: !!projectId,
+    })
+}
+
+export function useTaskActivities(projectId?: string, taskId?: string) {
+    return useQuery({
+        queryKey: ['task-activities', projectId, taskId],
+        queryFn: () => getTaskActivitiesApi(projectId!, taskId!),
+        enabled: !!projectId && !!taskId,
+    })
+}
+
+export function useUpdateTaskComment(projectId: string, taskId: string) {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: (payload: { commentId: string; content: string }) =>
+            updateTaskCommentApi(projectId, taskId, payload.commentId, {
+                content: payload.content,
+            }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['task-comments', projectId, taskId] })
+            queryClient.invalidateQueries({ queryKey: ['task-histories', projectId, taskId] })
+        },
+    })
+}
+
+export function useDeleteTaskComment(projectId: string, taskId: string) {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: (commentId: string) =>
+            deleteTaskCommentApi(projectId, taskId, commentId),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['task-comments', projectId, taskId] })
+            queryClient.invalidateQueries({ queryKey: ['task-histories', projectId, taskId] })
+        },
+    })
+}
+
+export function useAddTaskCommentReaction(projectId: string, taskId: string) {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: (payload: { commentId: string; emoji: string }) =>
+            addTaskCommentReactionApi(projectId, taskId, payload.commentId, {
+                emoji: payload.emoji,
+            }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({
+                queryKey: ['task-comments', projectId, taskId],
+            })
+        },
+    })
+}
+
+export function useRemoveTaskCommentReaction(projectId: string, taskId: string) {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: (payload: { commentId: string; emoji: string }) =>
+            removeTaskCommentReactionApi(
+                projectId,
+                taskId,
+                payload.commentId,
+                payload.emoji,
+            ),
+        onSuccess: () => {
+            queryClient.invalidateQueries({
+                queryKey: ['task-comments', projectId, taskId],
+            })
+        },
+    })
+}
+
+export function useTaskAttachments(projectId?: string, taskId?: string) {
+    return useQuery({
+        queryKey: ['task-attachments', projectId, taskId],
+        queryFn: () => getTaskAttachments(projectId!, taskId!),
+        enabled: Boolean(projectId && taskId),
+    })
+}
+
+export function useCreateTaskAttachments(projectId: string, taskId: string) {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: (formData: FormData) =>
+            createTaskAttachments(projectId, taskId, formData),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({
+                queryKey: ['task-attachments', projectId, taskId],
+            })
+        },
+    })
+}
+
+export function useDeleteTaskAttachment(projectId: string, taskId: string) {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: (attachmentId: string) =>
+            deleteTaskAttachment(projectId, taskId, attachmentId),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({
+                queryKey: ['task-attachments', projectId, taskId],
+            })
+        },
     })
 }
