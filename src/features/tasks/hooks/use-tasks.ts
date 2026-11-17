@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import {
     createTaskApi,
     createTaskCommentApi,
@@ -19,19 +19,26 @@ import {
     getTaskAttachments,
     createTaskAttachments,
     deleteTaskAttachment,
+    deleteTaskApi,
+    getDeletedTasksApi,
+    restoreTaskApi,
 } from '../api/tasks.api'
-import type { CreateTaskPayload } from '../types/task.types'
+import type { DeletedTaskListParams, TaskListParams } from '../api/tasks.api'
+import type { CreateTaskPayload, UpdateTaskPayload } from '../types/task.types'
+
+function invalidateProjectTaskQueries(queryClient: QueryClient, projectId: string) {
+    void queryClient.invalidateQueries({ queryKey: ['tasks', projectId] })
+    void queryClient.invalidateQueries({ queryKey: ['deleted-tasks', projectId] })
+    void queryClient.invalidateQueries({ queryKey: ['board', projectId] })
+    void queryClient.invalidateQueries({ queryKey: ['timeline', projectId] })
+    void queryClient.invalidateQueries({ queryKey: ['dashboard', projectId] })
+    void queryClient.invalidateQueries({ queryKey: ['activity'] })
+    void queryClient.invalidateQueries({ queryKey: ['project-activity', projectId] })
+}
 
 export function useTasks(
     projectId?: string,
-    params?: {
-        page?: number
-        limit?: number
-        keyword?: string
-        statusId?: string
-        priorityId?: string
-        assigneeUserId?: string
-    },
+    params?: TaskListParams,
 ) {
     return useQuery({
         queryKey: ['tasks', projectId, params],
@@ -54,12 +61,7 @@ export function useCreateTask(projectId: string) {
     return useMutation({
         mutationFn: (payload: CreateTaskPayload) => createTaskApi(projectId, payload),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['board', projectId] })
-            queryClient.invalidateQueries({ queryKey: ['tasks', projectId] })
-            queryClient.invalidateQueries({ queryKey: ['timeline', projectId] })
-            queryClient.invalidateQueries({ queryKey: ['dashboard', projectId] })
-            queryClient.invalidateQueries({ queryKey: ['activity'] })
-            queryClient.invalidateQueries({ queryKey: ['project-activity', projectId] })
+            invalidateProjectTaskQueries(queryClient, projectId)
         },
     })
 }
@@ -68,7 +70,7 @@ export function useUpdateTask(projectId: string, taskId: string) {
     const queryClient = useQueryClient()
 
     return useMutation({
-        mutationFn: (payload: any) => updateTaskApi(projectId, taskId, payload),
+        mutationFn: (payload: UpdateTaskPayload) => updateTaskApi(projectId, taskId, payload),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['tasks', projectId] })
             queryClient.invalidateQueries({ queryKey: ['task-detail', projectId, taskId] })
@@ -77,6 +79,35 @@ export function useUpdateTask(projectId: string, taskId: string) {
             queryClient.invalidateQueries({ queryKey: ['timeline', projectId] })
             queryClient.invalidateQueries({ queryKey: ['dashboard', projectId] })
         },
+    })
+}
+
+export function useDeletedTasks(projectId?: string, params?: DeletedTaskListParams) {
+    return useQuery({
+        queryKey: ['deleted-tasks', projectId, params],
+        queryFn: () => getDeletedTasksApi(projectId!, params),
+        enabled: Boolean(projectId),
+    })
+}
+
+export function useDeleteTask(projectId: string) {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: (taskId: string) => deleteTaskApi(projectId, taskId),
+        onSuccess: (_response, taskId) => {
+            queryClient.removeQueries({ queryKey: ['task-detail', projectId, taskId] })
+            invalidateProjectTaskQueries(queryClient, projectId)
+        },
+    })
+}
+
+export function useRestoreTask(projectId: string) {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: (taskId: string) => restoreTaskApi(projectId, taskId),
+        onSuccess: () => invalidateProjectTaskQueries(queryClient, projectId),
     })
 }
 

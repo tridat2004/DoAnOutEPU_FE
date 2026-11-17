@@ -1,5 +1,5 @@
 export interface ApiResponse<T> {
-    statusCode: number,
+    status_code: number,
     message: string,
     error: string | null,
     data: T,
@@ -14,20 +14,24 @@ export interface ApiResponse<T> {
 export interface AuthUser {
     id: string,
     email: string,
-    userName: string,
+    username: string,
     fullName?: string,
     isActive: boolean,
+    systemRole: 'ADMIN' | 'USER',
+    systemPermissions?: string[],
+    projectAccess?: Array<{
+        projectId: string
+        role: {
+            id: string
+            code: string
+            name: string
+        }
+        permissions: string[]
+    }>,
 }
 
 export interface LoginPayload {
     email: string,
-    password: string,
-}
-
-export interface RegisterPayload {
-    email: string,
-    fullName: string,
-    username: string,
     password: string,
 }
 

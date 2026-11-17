@@ -15,6 +15,7 @@ import {
   Plus,
   Search,
   Settings,
+  Trash2,
   User,
   Users,
   UserPlus,
@@ -81,7 +82,7 @@ export function AppLayout() {
   }
 
   const avatarText = useMemo(() => {
-    const base = user?.fullName?.trim() || user?.userName || 'U'
+    const base = user?.fullName?.trim() || user?.username || 'U'
     return base.charAt(0).toUpperCase()
   }, [user])
 
@@ -140,6 +141,14 @@ export function AppLayout() {
                 icon={<ClipboardList size={20} />}
                 collapsed={sidebarCollapsed}
               />
+              {user?.systemRole === 'ADMIN' && (
+                <SidebarLink
+                  to="/admin/projects/trash"
+                  label="Project trash"
+                  icon={<Trash2 size={20} />}
+                  collapsed={sidebarCollapsed}
+                />
+              )}
               <SidebarLink
                 to="/hub/home"
                 label="Home"
@@ -298,7 +307,7 @@ export function AppLayout() {
                           </div>
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold text-slate-900">
-                              {user?.fullName || user?.userName}
+                              {user?.fullName || user?.username}
                             </p>
                             <p className="truncate text-xs text-slate-500">{user?.email}</p>
                           </div>

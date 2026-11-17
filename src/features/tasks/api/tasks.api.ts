@@ -2,8 +2,10 @@ import { api } from '../../../lib/axios'
 import type {
     CreateTaskCommentResponse,
     CreateTaskPayload,
+    DeletedTaskListResponse,
     ProjectMembersResponse,
     TaskActivitiesResponse,
+    TaskActionResponse,
     TaskCommentReactionSummary,
     TaskCommentsResponse,
     TaskDetailResponse,
@@ -28,21 +30,51 @@ type TaskCommentReactionResponse = {
     reactions: TaskCommentReactionSummary[]
   }
 }
+
+export type TaskListParams = {
+    page?: number
+    limit?: number
+    keyword?: string
+    statusId?: string
+    priorityId?: string
+    assigneeUserId?: string
+    dueFrom?: string
+    dueTo?: string
+    quickFilter?: 'my-tasks' | 'unassigned' | 'overdue'
+}
+
+export type DeletedTaskListParams = Pick<TaskListParams, 'page' | 'limit' | 'keyword'>
+
 export async function getTasksApi(
     projectId: string,
-    params?: {
-        page?: number
-        limit?: number
-        keyword?: string
-        statusId?: string
-        priorityId?: string
-        assigneeUserId?: string
-    },
+    params?: TaskListParams,
 ) {
     const response = await api.get<TaskListResponse>(`/projects/${projectId}/tasks`, {
         params,
     })
 
+    return response.data
+}
+
+export async function getDeletedTasksApi(projectId: string, params?: DeletedTaskListParams) {
+    const response = await api.get<DeletedTaskListResponse>(
+        `/projects/${projectId}/tasks/trash`,
+        { params },
+    )
+    return response.data
+}
+
+export async function deleteTaskApi(projectId: string, taskId: string) {
+    const response = await api.delete<TaskActionResponse>(
+        `/projects/${projectId}/tasks/${taskId}`,
+    )
+    return response.data
+}
+
+export async function restoreTaskApi(projectId: string, taskId: string) {
+    const response = await api.post<TaskActionResponse>(
+        `/projects/${projectId}/tasks/${taskId}/restore`,
+    )
     return response.data
 }
 

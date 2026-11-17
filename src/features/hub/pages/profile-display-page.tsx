@@ -34,7 +34,7 @@ export function ProfileDisplayPage() {
 
         <ProfileField
           label="Username *"
-          value={user?.userName || ''}
+          value={user?.username || ''}
           helper="Always public. Visible to anyone on the Internet."
         />
 

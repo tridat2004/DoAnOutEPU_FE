@@ -5,9 +5,9 @@ export interface PaginationMeta{
     limit: number
     total: number
     totalPages: number
-    hasNextPage: boolean
-    hasPreviousPage: boolean
 }
+
+export type ProjectStatus = 'PLANNING' | 'ACTIVE' | 'ON_HOLD' | 'COMPLETED'
 
 export interface ProjectOwner{
     id: string
@@ -20,12 +20,22 @@ export interface ProjectOwner{
 
 export interface ProjectItem{
     id: string
-    createdAt: string
-    updatedAt: string
+    createdAt?: string
+    updatedAt?: string
     name: string
     projectKey: string
     description?: string | null
     owner?: ProjectOwner | null
+    startDate?: string | null
+    endDate?: string | null
+    status?: ProjectStatus
+    archivedAt?: string | null
+    myRole?: {
+        id: string | null
+        code: string
+        name: string
+    }
+    myPermissions?: string[]
 }
 
 export type ProjectListResponse = ApiResponse<ProjectItem[]> & {
@@ -38,16 +48,39 @@ export interface CreateProjectPayload {
     name: string
     projectKey : string
     description? : string
+    startDate?: string
+    endDate?: string
+    status?: ProjectStatus
 }
 
 export interface UpdateProjectPayload {
     name?: string
-    projectKey?: string
     description?: string
+    startDate?: string | null
+    endDate?: string | null
+    status?: ProjectStatus
 }
 
+export type DeletedProjectItem = ProjectItem & {
+    deletedAt: string
+    deletedBy: ProjectOwner | null
+}
+
+export type DeletedProjectListResponse = ApiResponse<DeletedProjectItem[]> & {
+    meta?: PaginationMeta
+}
+
+export type ProjectActionResponse = ApiResponse<{
+    id?: string
+    projectId?: string
+    userId?: string
+    archivedAt?: string | null
+    deletedBy?: string
+    restoredBy?: string
+}>
+
 export interface ProjectMemberRole{
-    id : string
+    id : string | null
     code : string
     name: string
 }

@@ -154,7 +154,7 @@ export function ProjectsPage() {
 
             <div className="flex items-center gap-3">
               <button
-                disabled={!meta.hasPreviousPage}
+                  disabled={meta.page <= 1}
                 onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
                 className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-50"
               >
@@ -162,7 +162,7 @@ export function ProjectsPage() {
               </button>
 
               <button
-                disabled={!meta.hasNextPage}
+                  disabled={meta.page >= meta.totalPages}
                 onClick={() => setPage((prev) => prev + 1)}
                 className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-50"
               >

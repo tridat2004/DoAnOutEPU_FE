@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { AxiosError } from 'axios'
 import { useParams } from 'react-router-dom'
 import {
   DndContext,
@@ -9,11 +11,23 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core'
-import { Filter } from 'lucide-react'
+import { Filter, Pencil, Plus, Trash2 } from 'lucide-react'
 
 import { useAuthStore } from '../../auth/store/auth-store'
+import { useProjectDetail } from '../../projects/hooks/use-projects'
 import { useCreateTask } from '../../tasks/hooks/use-tasks'
-import { useBoard, useUpdateTaskStatus } from '../hooks/use-board'
+import {
+  useBoard,
+  useBoards,
+  useCreateBoard,
+  useCreateBoardColumn,
+  useDeleteBoard,
+  useDeleteBoardColumn,
+  useMoveTask,
+  useReorderBoardColumns,
+  useUpdateBoard,
+  useUpdateBoardColumn,
+} from '../hooks/use-board'
 import type { BoardColumn, BoardTaskItem } from '../api/board.api'
 import { BoardColumnComponent } from '../components/board-column'
 import { BoardFilterPanel } from '../components/board-filter-panel'
@@ -25,12 +39,28 @@ import {
 
 export function ProjectBoardPage() {
   const { projectId = '' } = useParams()
-  const { data, isLoading, isError } = useBoard(projectId)
-  const updateTaskStatusMutation = useUpdateTaskStatus(projectId)
+  const { data: boardsData, isLoading: isLoadingBoards } = useBoards(projectId)
+  const [selectedBoardId, setSelectedBoardId] = useState('')
+  const { data, isLoading, isError } = useBoard(
+    projectId,
+    selectedBoardId || undefined,
+  )
+  const { data: projectData } = useProjectDetail(projectId)
+  const moveTaskMutation = useMoveTask(projectId)
   const createTaskMutation = useCreateTask(projectId)
+  const createBoardMutation = useCreateBoard(projectId)
+  const updateBoardMutation = useUpdateBoard(projectId)
+  const deleteBoardMutation = useDeleteBoard(projectId)
+  const createColumnMutation = useCreateBoardColumn(projectId)
+  const updateColumnMutation = useUpdateBoardColumn(projectId)
+  const reorderColumnsMutation = useReorderBoardColumns(projectId)
+  const deleteColumnMutation = useDeleteBoardColumn(projectId)
 
   const currentUser = useAuthStore((state) => state.user)
   const board = data?.data
+  const boards = useMemo(() => boardsData?.data ?? [], [boardsData])
+  const canManage =
+    projectData?.data.myPermissions?.includes('board.manage') ?? false
 
   const [activeTask, setActiveTask] = useState<BoardTaskItem | null>(null)
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
@@ -42,7 +72,16 @@ export function ProjectBoardPage() {
   const sensors = useSensors(useSensor(PointerSensor))
 
   useEffect(() => {
+    if (selectedBoardId || boards.length === 0) return
+    const defaultBoard = boards.find((item) => item.isDefault) ?? boards[0]
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelectedBoardId(defaultBoard.id)
+  }, [boards, selectedBoardId])
+
+  useEffect(() => {
     if (board?.columns) {
+      // The query result is the authoritative state after a refetch or rollback.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLocalColumns(board.columns)
     }
   }, [board])
@@ -63,7 +102,7 @@ export function ProjectBoardPage() {
   const availableStatuses = useMemo(
     () =>
       localColumns.map((column) => ({
-        id: column.id,
+        id: column.statusId,
         name: column.name,
       })),
     [localColumns],
@@ -114,7 +153,7 @@ export function ProjectBoardPage() {
     return count
   }, [filters])
 
-  if (isLoading) {
+  if (isLoading || isLoadingBoards) {
     return (
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-4">
         {Array.from({ length: 4 }).map((_, index) => (
@@ -170,38 +209,69 @@ export function ProjectBoardPage() {
     }
 
     if (!targetColumn) return
-    if (source.column.id === targetColumn.id) return
+
+    if (
+      source.column.id !== targetColumn.id &&
+      targetColumn.wipLimit !== null &&
+      targetColumn.tasks.length >= targetColumn.wipLimit
+    ) {
+      window.alert('Column da dat gioi han WIP')
+      return
+    }
+
+    const sourceIndex = source.column.tasks.findIndex(
+      (task) => task.id === source.task.id,
+    )
+    const overTaskIndex = targetColumn.tasks.findIndex(
+      (task) => task.id === overId,
+    )
+    const targetIndex =
+      overTaskIndex >= 0 ? overTaskIndex : targetColumn.tasks.length
+
+    if (
+      source.column.id === targetColumn.id &&
+      (activeTaskId === overId || sourceIndex === targetIndex)
+    ) {
+      return
+    }
 
     const prevColumns = structuredClone(localColumns)
+    const nextColumns = structuredClone(localColumns)
+    const nextSourceColumn = nextColumns.find(
+      (column) => column.id === source.column.id,
+    )
+    const nextTargetColumn = nextColumns.find(
+      (column) => column.id === targetColumn.id,
+    )
 
-    const nextColumns = localColumns.map((column) => {
-      if (column.id === source.column.id) {
-        return {
-          ...column,
-          tasks: column.tasks.filter((task) => task.id !== source.task.id),
-        }
-      }
+    if (!nextSourceColumn || !nextTargetColumn || sourceIndex < 0) return
 
-      if (column.id === targetColumn.id) {
-        return {
-          ...column,
-          tasks: [source.task, ...column.tasks],
-        }
-      }
+    const [movedTask] = nextSourceColumn.tasks.splice(sourceIndex, 1)
+    if (!movedTask) return
 
-      return column
-    })
+    const boundedTargetIndex = Math.min(targetIndex, nextTargetColumn.tasks.length)
+    nextTargetColumn.tasks.splice(boundedTargetIndex, 0, movedTask)
+
+    nextSourceColumn.tasks = nextSourceColumn.tasks.map((task, index) => ({
+      ...task,
+      position: index,
+    }))
+    nextTargetColumn.tasks = nextTargetColumn.tasks.map((task, index) => ({
+      ...task,
+      position: index,
+    }))
 
     setLocalColumns(nextColumns)
 
     try {
-      await updateTaskStatusMutation.mutateAsync({
+      await moveTaskMutation.mutateAsync({
         taskId: source.task.id,
-        statusId: targetColumn.id,
+        statusId: targetColumn.statusId,
+        targetIndex: boundedTargetIndex,
       })
     } catch {
       setLocalColumns(prevColumns)
-      window.alert('Khong the cap nhat status task')
+      window.alert('Khong the di chuyen task')
     }
   }
 
@@ -231,7 +301,7 @@ export function ProjectBoardPage() {
 
     const prevColumns = structuredClone(localColumns)
 
-    const targetColumn = localColumns.find((column) => column.id === statusId)
+    const targetColumn = localColumns.find((column) => column.statusId === statusId)
     if (!targetColumn) {
       throw new Error('Target status was not found on the board')
     }
@@ -244,7 +314,7 @@ export function ProjectBoardPage() {
         }
       }
 
-      if (column.id === statusId) {
+      if (column.statusId === statusId) {
         return {
           ...column,
           tasks: [found.task, ...column.tasks],
@@ -257,9 +327,10 @@ export function ProjectBoardPage() {
     setLocalColumns(nextColumns)
 
     try {
-      await updateTaskStatusMutation.mutateAsync({
+      await moveTaskMutation.mutateAsync({
         taskId,
         statusId,
+        targetIndex: 0,
       })
     } catch {
       setLocalColumns(prevColumns)
@@ -267,15 +338,175 @@ export function ProjectBoardPage() {
       throw new Error('Could not update task status')
     }
   }
+
+  async function handleCreateBoard() {
+    const name = window.prompt('Ten board moi')?.trim()
+    if (!name) return
+
+    try {
+      const response = await createBoardMutation.mutateAsync(name)
+      setSelectedBoardId(response.data.board.id)
+    } catch (error: unknown) {
+      window.alert(getApiErrorMessage(error, 'Khong the tao board'))
+    }
+  }
+
+  async function handleRenameBoard() {
+    if (!board) return
+    const name = window.prompt('Ten board', board.board.name)?.trim()
+    if (!name || name === board.board.name) return
+
+    try {
+      await updateBoardMutation.mutateAsync({ boardId: board.board.id, name })
+    } catch (error: unknown) {
+      window.alert(getApiErrorMessage(error, 'Khong the cap nhat board'))
+    }
+  }
+
+  async function handleDeleteBoard() {
+    if (!board) return
+    if (!window.confirm(`Xoa board "${board.board.name}"?`)) return
+
+    try {
+      await deleteBoardMutation.mutateAsync(board.board.id)
+      const nextBoard = boards.find((item) => item.id !== board.board.id)
+      setSelectedBoardId(nextBoard?.id ?? '')
+    } catch (error: unknown) {
+      window.alert(getApiErrorMessage(error, 'Khong the xoa board'))
+    }
+  }
+
+  async function handleCreateColumn() {
+    if (!board) return
+    const name = window.prompt('Ten column moi')?.trim()
+    if (!name) return
+    const color = window.prompt('Mau column (hex)', '#64748B')?.trim() || '#64748B'
+    const limitInput = window.prompt('WIP limit (de trong neu khong gioi han)', '')?.trim()
+    if (limitInput === undefined) return
+    const wipLimit = limitInput ? Number(limitInput) : undefined
+    if (wipLimit !== undefined && (!Number.isInteger(wipLimit) || wipLimit < 1)) {
+      window.alert('WIP limit phai la so nguyen lon hon 0')
+      return
+    }
+
+    try {
+      await createColumnMutation.mutateAsync({
+        boardId: board.board.id,
+        payload: { name, color, wipLimit },
+      })
+    } catch (error: unknown) {
+      window.alert(getApiErrorMessage(error, 'Khong the tao column'))
+    }
+  }
+
+  async function handleEditColumn(column: BoardColumn) {
+    if (!board) return
+    const name = window.prompt('Ten column', column.name)?.trim()
+    if (!name) return
+    const color = window.prompt('Mau column (hex)', column.color ?? '#64748B')?.trim()
+    if (!color) return
+    const limitInput = window.prompt(
+      'WIP limit (de trong neu khong gioi han)',
+      column.wipLimit?.toString() ?? '',
+    )?.trim()
+    if (limitInput === undefined) return
+    const wipLimit = limitInput ? Number(limitInput) : null
+    if (wipLimit !== null && (!Number.isInteger(wipLimit) || wipLimit < 1)) {
+      window.alert('WIP limit phai la so nguyen lon hon 0')
+      return
+    }
+
+    try {
+      await updateColumnMutation.mutateAsync({
+        boardId: board.board.id,
+        columnId: column.id,
+        payload: { name, color, wipLimit },
+      })
+    } catch (error: unknown) {
+      window.alert(getApiErrorMessage(error, 'Khong the cap nhat column'))
+    }
+  }
+
+  async function handleDeleteColumn(column: BoardColumn) {
+    if (!board || !window.confirm(`Xoa column "${column.name}"?`)) return
+
+    try {
+      await deleteColumnMutation.mutateAsync({
+        boardId: board.board.id,
+        columnId: column.id,
+      })
+    } catch (error: unknown) {
+      window.alert(getApiErrorMessage(error, 'Khong the xoa column'))
+    }
+  }
+
+  async function handleMoveColumn(column: BoardColumn, direction: -1 | 1) {
+    if (!board) return
+    const currentIndex = localColumns.findIndex((item) => item.id === column.id)
+    const targetIndex = currentIndex + direction
+    if (currentIndex < 0 || targetIndex < 0 || targetIndex >= localColumns.length) return
+
+    const previous = [...localColumns]
+    const next = [...localColumns]
+    const [moved] = next.splice(currentIndex, 1)
+    next.splice(targetIndex, 0, moved)
+    setLocalColumns(next.map((item, position) => ({ ...item, position })))
+
+    try {
+      await reorderColumnsMutation.mutateAsync({
+        boardId: board.board.id,
+        columnIds: next.map((item) => item.id),
+      })
+    } catch (error: unknown) {
+      setLocalColumns(previous)
+      window.alert(getApiErrorMessage(error, 'Khong the sap xep column'))
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-          <div>
-            <h2 className="text-xl font-semibold text-slate-900">Board</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Quan ly task theo status dang Kanban style.
-            </p>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <select
+              value={board.board.id}
+              onChange={(event) => setSelectedBoardId(event.target.value)}
+              aria-label="Select board"
+              className="min-w-48 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-blue-400"
+            >
+              {boards.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+
+            {canManage && (
+              <>
+                <HeaderIconButton label="Create board" onClick={() => void handleCreateBoard()}>
+                  <Plus size={17} />
+                </HeaderIconButton>
+                <HeaderIconButton label="Rename board" onClick={() => void handleRenameBoard()}>
+                  <Pencil size={16} />
+                </HeaderIconButton>
+                <HeaderIconButton
+                  label="Delete board"
+                  danger
+                  disabled={boards.length <= 1}
+                  onClick={() => void handleDeleteBoard()}
+                >
+                  <Trash2 size={16} />
+                </HeaderIconButton>
+                <button
+                  type="button"
+                  onClick={() => void handleCreateColumn()}
+                  className="ml-1 inline-flex items-center gap-2 rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
+                >
+                  <Plus size={16} />
+                  Column
+                </button>
+              </>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -287,10 +518,11 @@ export function ProjectBoardPage() {
               <button
                 type="button"
                 onClick={() => setOpenFilterPanel((prev) => !prev)}
-                className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition ${openFilterPanel || activeFilterCount > 0
-                  ? 'border-blue-200 bg-blue-50 text-blue-700'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
+                className={`inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition ${
+                  openFilterPanel || activeFilterCount > 0
+                    ? 'border-blue-200 bg-blue-50 text-blue-700'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
               >
                 <Filter size={16} />
                 Lọc
@@ -320,13 +552,22 @@ export function ProjectBoardPage() {
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div className="grid min-w-full grid-cols-1 gap-5 xl:grid-cols-4">
-          {filteredColumns.map((column) => (
+        <div className="flex min-w-full gap-4 overflow-x-auto pb-4">
+          {filteredColumns.map((column, index) => (
             <BoardColumnComponent
               key={column.id}
               column={column}
+              totalTaskCount={
+                localColumns.find((item) => item.id === column.id)?.tasks.length ?? 0
+              }
+              canManage={canManage}
+              canMoveLeft={index > 0}
+              canMoveRight={index < filteredColumns.length - 1}
               onQuickCreateTask={handleQuickCreateTask}
               onOpenTask={handleOpenTask}
+              onEdit={(item) => void handleEditColumn(item)}
+              onDelete={(item) => void handleDeleteColumn(item)}
+              onMove={(item, direction) => void handleMoveColumn(item, direction)}
             />
           ))}
         </div>
@@ -355,6 +596,45 @@ export function ProjectBoardPage() {
       />
     </div>
   )
+}
+
+function HeaderIconButton({
+  label,
+  disabled,
+  danger = false,
+  onClick,
+  children,
+}: {
+  label: string
+  disabled?: boolean
+  danger?: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={`grid h-9 w-9 place-items-center rounded-md border transition disabled:cursor-not-allowed disabled:opacity-40 ${
+        danger
+          ? 'border-slate-200 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600'
+          : 'border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+function getApiErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof AxiosError) {
+    const data = error.response?.data as { message?: unknown } | undefined
+    if (typeof data?.message === 'string') return data.message
+  }
+  return fallback
 }
 
 function matchesBoardFilters(

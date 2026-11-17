@@ -1,7 +1,11 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Trash2 } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useAuthStore } from '../../auth/store/auth-store'
+import { useProjectDetail } from '../../projects/hooks/use-projects'
 import {
   useCreateTaskComment,
+  useDeleteTask,
   useTaskComments,
   useTaskDetail,
   useTaskHistories,
@@ -9,16 +13,29 @@ import {
 
 export function TaskDetailPage() {
   const { projectId = '', taskId = '' } = useParams()
+  const navigate = useNavigate()
   const [commentContent, setCommentContent] = useState('')
+  const user = useAuthStore((state) => state.user)
 
   const { data, isLoading, isError } = useTaskDetail(projectId, taskId)
+  const { data: projectData } = useProjectDetail(projectId)
   const { data: commentsData } = useTaskComments(projectId, taskId)
   const { data: historiesData } = useTaskHistories(projectId, taskId)
   const createCommentMutation = useCreateTaskComment(projectId, taskId)
+  const deleteMutation = useDeleteTask(projectId)
 
   const task = data?.data
   const comments = commentsData?.data || []
   const histories = historiesData?.data || []
+  const project = projectData?.data
+  const roleCode = project?.myRole?.code.toLowerCase()
+  const canDeleteTask = Boolean(
+    project?.myPermissions?.includes('task.delete') &&
+      (user?.systemRole === 'ADMIN' ||
+        roleCode === 'admin' ||
+        roleCode === 'manager' ||
+        task?.reporter?.id === user?.id),
+  )
 
   async function handleCommentSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -33,6 +50,19 @@ export function TaskDetailPage() {
       setCommentContent('')
     } catch {
       window.alert('Unable to create the comment.')
+    }
+  }
+
+  async function handleDelete() {
+    if (!task || !window.confirm(`Delete ${task.taskCode}? You can restore it from Trash.`)) {
+      return
+    }
+
+    try {
+      await deleteMutation.mutateAsync(task.id)
+      navigate(`/projects/${projectId}/list`, { replace: true })
+    } catch {
+      window.alert('Unable to delete this task.')
     }
   }
 
@@ -71,6 +101,17 @@ export function TaskDetailPage() {
           </div>
 
           <div className="flex gap-3">
+            {canDeleteTask && (
+              <button
+                type="button"
+                onClick={() => void handleDelete()}
+                disabled={deleteMutation.isPending}
+                className="inline-flex items-center gap-2 rounded-lg border border-red-300 px-4 py-3 text-sm font-semibold text-red-100 hover:bg-red-500/20 disabled:opacity-50"
+              >
+                <Trash2 size={16} />
+                {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
+              </button>
+            )}
             <Link
               to={`/projects/${projectId}/list`}
               className="rounded-2xl border border-white/20 px-4 py-3 text-sm font-semibold text-white"

@@ -1,6 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { LoginPage } from '../features/auth/pages/login-page'
-import { RegisterPage } from '../features/auth/pages/register-page'
 import { ProtectedRoute } from '../components/common/protected-route'
 import { GuestRoute } from '../components/common/guest-route'
 import { AppLayout } from '../components/layouts/app-layout'
@@ -12,6 +11,8 @@ import { ProjectBoardPage } from '../features/board/pages/project-board-page'
 import { ProjectTimelinePage } from '../features/timeline/pages/project-timeline-page'
 import { ProjectMembersPage } from '../features/projects/pages/project-members-page'
 import { TaskDetailPage } from '../features/tasks/pages/task-detail-page'
+import { TaskTrashPage } from '../features/tasks/pages/task-trash-page'
+import { ProjectTrashPage } from '../features/projects/pages/project-trash-page'
 
 import { HubHomeOnboardingPage } from '../features/hub/pages/hub-home-onboarding-page'
 import { WorkspaceBoardsPage } from '../features/hub/pages/workspace-boards-page'
@@ -29,7 +30,6 @@ export function AppRouter() {
 
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
       </Route>
 
       <Route element={<ProtectedRoute />}>
@@ -42,6 +42,7 @@ export function AppRouter() {
           <Route path="/hub/activity" element={<ActivityPage />} />
           <Route path="/hub/cards" element={<CardsPage />} />
           <Route path="/hub/labs" element={<LabsPage />} />
+          <Route path="/admin/projects/trash" element={<ProjectTrashPage />} />
 
           <Route path="/projects/:projectId" element={<ProjectShellPage />}>
             <Route index element={<Navigate to="summary" replace />} />
@@ -50,6 +51,7 @@ export function AppRouter() {
             <Route path="board" element={<ProjectBoardPage />} />
             <Route path="timeline" element={<ProjectTimelinePage />} />
             <Route path="members" element={<ProjectMembersPage />} />
+            <Route path="trash" element={<TaskTrashPage />} />
             <Route path="tasks/:taskId" element={<TaskDetailPage />} />
           </Route>
         </Route>

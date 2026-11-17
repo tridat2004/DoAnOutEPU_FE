@@ -14,6 +14,7 @@ import {
     MessageSquare,
     Paperclip,
     Plus,
+    Trash2,
     UserPlus,
     X,
 } from 'lucide-react'
@@ -21,6 +22,7 @@ import {
     useAddTaskCommentReaction,
     useCreateTaskAttachments,
     useCreateTaskComment,
+    useDeleteTask,
     useDeleteTaskAttachment,
     useDeleteTaskComment,
     useProjectMembersForTask,
@@ -34,6 +36,8 @@ import {
 } from '../../tasks/hooks/use-tasks'
 import { TaskCommentEditor } from '../../tasks/components/task-comment-editor'
 import { AttachmentViewerModal } from '../../tasks/components/attachment-viewer-modal'
+import { useProjectDetail } from '../../projects/hooks/use-projects'
+import { useAuthStore } from '../../auth/store/auth-store'
 
 type Props = {
     open: boolean
@@ -107,6 +111,8 @@ export function TaskDetailModal({
         useTaskAttachments(projectId, taskId ?? undefined)
 
     const { data: membersData } = useProjectMembersForTask(projectId)
+    const { data: projectData } = useProjectDetail(projectId)
+    const user = useAuthStore((state) => state.user)
 
     const createCommentMutation = useCreateTaskComment(projectId, taskId || '')
     const updateTaskMutation = useUpdateTask(projectId, taskId || '')
@@ -127,6 +133,7 @@ export function TaskDetailModal({
         projectId,
         taskId || '',
     )
+    const deleteTaskMutation = useDeleteTask(projectId)
 
     const [commentHtml, setCommentHtml] = useState('')
     const [commentEditorVersion, setCommentEditorVersion] = useState(0)
@@ -167,6 +174,15 @@ export function TaskDetailModal({
     const histories = historiesData?.data ?? []
     const taskAttachments = taskAttachmentsData?.data ?? []
     const members = membersData?.data ?? []
+    const project = projectData?.data
+    const roleCode = project?.myRole?.code.toLowerCase()
+    const canDeleteTask = Boolean(
+        project?.myPermissions?.includes('task.delete') &&
+            (user?.systemRole === 'ADMIN' ||
+                roleCode === 'admin' ||
+                roleCode === 'manager' ||
+                task?.reporter?.id === user?.id),
+    )
 
     useEffect(() => {
         if (!open) return
@@ -475,6 +491,19 @@ export function TaskDetailModal({
         }
     }
 
+    async function handleDeleteTask() {
+        if (!task || !window.confirm(`Delete ${task.taskCode}? You can restore it from Trash.`)) {
+            return
+        }
+
+        try {
+            await deleteTaskMutation.mutateAsync(task.id)
+            onClose()
+        } catch {
+            window.alert('Unable to delete this task.')
+        }
+    }
+
     function startEditComment(commentId: string, content: string) {
         setEditingCommentId(commentId)
         setEditingCommentHtml(content)
@@ -485,6 +514,21 @@ export function TaskDetailModal({
         <>
             <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4">
                 <div className="relative flex h-[82vh] w-full max-w-[1120px] overflow-hidden rounded-2xl bg-white shadow-2xl">
+                    {canDeleteTask && (
+                        <button
+                            type="button"
+                            title="Delete task"
+                            onClick={() => void handleDeleteTask()}
+                            disabled={deleteTaskMutation.isPending}
+                            className="absolute right-14 top-4 z-20 rounded-full p-2 text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                        >
+                            {deleteTaskMutation.isPending ? (
+                                <Loader2 className="animate-spin" size={18} />
+                            ) : (
+                                <Trash2 size={18} />
+                            )}
+                        </button>
+                    )}
                     <button
                         type="button"
                         onClick={onClose}

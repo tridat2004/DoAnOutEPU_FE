@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { AxiosError } from 'axios'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -6,9 +7,9 @@ import {
   useCreateTask,
   useProjectMembersForTask,
   useTaskPriorities,
-  useTaskStatuses,
   useTaskTypes,
 } from '../hooks/use-tasks'
+import { useBoard } from '../../board/hooks/use-board'
 
 const createTaskSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -34,13 +35,20 @@ export function CreateTaskModal({ projectId, open, onClose }: Props) {
   const createTaskMutation = useCreateTask(projectId)
 
   const { data: typesData } = useTaskTypes()
-  const { data: statusesData } = useTaskStatuses()
+  const { data: boardData } = useBoard(projectId)
   const { data: prioritiesData } = useTaskPriorities()
   const { data: membersData } = useProjectMembersForTask(projectId)
 
-  const types = typesData?.data || []
-  const statuses = statusesData?.data || []
-  const priorities = prioritiesData?.data || []
+  const types = useMemo(() => typesData?.data ?? [], [typesData])
+  const statuses = useMemo(
+    () =>
+      boardData?.data.columns.map((column) => ({
+        id: column.statusId,
+        name: column.name,
+      })) ?? [],
+    [boardData],
+  )
+  const priorities = useMemo(() => prioritiesData?.data ?? [], [prioritiesData])
   const members = membersData?.data || []
 
   const {
@@ -90,8 +98,16 @@ export function CreateTaskModal({ projectId, open, onClose }: Props) {
 
       reset()
       onClose()
-    } catch (error: any) {
-      setServerError(error?.response?.data?.message || 'Unable to create task. Please try again.')
+    } catch (error: unknown) {
+      const data =
+        error instanceof AxiosError
+          ? (error.response?.data as { message?: unknown } | undefined)
+          : undefined
+      setServerError(
+        typeof data?.message === 'string'
+          ? data.message
+          : 'Unable to create task. Please try again.',
+      )
     }
   }
 

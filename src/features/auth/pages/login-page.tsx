@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { loginApi } from '../api/auth.api'
 import { useAuthStore } from '../store/auth-store'
 
@@ -98,13 +98,6 @@ export function LoginPage() {
             {isSubmitting ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
-
-        <p className="mt-4 text-sm text-slate-600">
-          Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-medium text-slate-900 underline">
-            Sign up
-          </Link>
-        </p>
       </div>
     </div>
   )

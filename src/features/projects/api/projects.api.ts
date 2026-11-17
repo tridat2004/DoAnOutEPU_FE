@@ -2,9 +2,11 @@ import { api } from '../../../lib/axios'
 import type {
   AddProjectMemberPayload,
   CreateProjectPayload,
+  DeletedProjectListResponse,
   ProjectDetailResponse,
   ProjectListResponse,
   ProjectMembersReponse,
+  ProjectActionResponse,
   RolesResponse,
   UpdateProjectMemberPayload,
   UpdateProjectPayload,
@@ -37,8 +39,37 @@ export async function updateProjectApi( projectId: string, payload: UpdateProjec
 }
 
 export async function deleteProjectApi(projectId: string){
-    const response = await api.delete<ProjectDetailResponse>(`/projects/${projectId}`)
+    const response = await api.delete<ProjectActionResponse>(`/projects/${projectId}`)
     return response.data
+}
+
+export async function archiveProjectApi(projectId: string) {
+  const response = await api.patch<ProjectActionResponse>(`/projects/${projectId}/archive`)
+  return response.data
+}
+
+export async function unarchiveProjectApi(projectId: string) {
+  const response = await api.patch<ProjectActionResponse>(`/projects/${projectId}/unarchive`)
+  return response.data
+}
+
+export async function leaveProjectApi(projectId: string) {
+  const response = await api.post<ProjectActionResponse>(`/projects/${projectId}/leave`)
+  return response.data
+}
+
+export async function getDeletedProjectsApi(params?: {
+  page?: number
+  limit?: number
+  keyword?: string
+}) {
+  const response = await api.get<DeletedProjectListResponse>('/admin/projects/trash', { params })
+  return response.data
+}
+
+export async function restoreProjectApi(projectId: string) {
+  const response = await api.post<ProjectActionResponse>(`/projects/${projectId}/restore`)
+  return response.data
 }
 
 export async function getProjectMembersApi(projectId: string){
@@ -52,7 +83,7 @@ export async function addProjectMemberApi(projectId: string, payload: AddProject
 }
 
 export async function updateProjectMemberApi(projectId: string, memberId: string, payload: UpdateProjectMemberPayload){
-    const response = await api.patch<ApiResponse<unknown>>(`/projects/${projectId}/members/${memberId}`, payload)
+    const response = await api.patch<ApiResponse<unknown>>(`/projects/${projectId}/members/${memberId}/role`, payload)
     return response.data
 }
 

@@ -5,8 +5,6 @@ export interface PaginationMeta {
   limit: number
   total: number
   totalPages: number
-  hasNextPage: boolean
-  hasPreviousPage: boolean
 }
 
 export interface TaskMetaItem {
@@ -46,6 +44,7 @@ export interface TaskItem {
   description?: string | null
   dueDate?: string | null
   estimatedHours?: number | null
+  position: number
   createdAt: string
   updatedAt: string
   taskType: TaskMetaItem | null
@@ -61,9 +60,32 @@ export type TaskListResponse = ApiResponse<TaskItem[]> & {
 }
 export type TaskDetailResponse = ApiResponse<TaskItem>
 
-export type UpdateTaskPayload = Partial<CreateTaskPayload> & {
+export type UpdateTaskPayload = {
   title?: string
+  description?: string
+  taskTypeId?: string
+  priorityId?: string
+  assigneeUserId?: string | null
+  parentTaskId?: string | null
+  dueDate?: string | null
+  estimatedHours?: number | null
 }
+
+export type DeletedTaskItem = TaskItem & {
+  deletedAt: string
+  deletedBy: TaskUser | null
+}
+
+export type DeletedTaskListResponse = ApiResponse<DeletedTaskItem[]> & {
+  meta?: PaginationMeta
+}
+
+export type TaskActionResponse = ApiResponse<{
+  id: string
+  taskCode: string
+  deletedBy?: string
+  restoredBy?: string
+}>
 export type TaskSummaryItem = {
   id: string
   taskCode: string
