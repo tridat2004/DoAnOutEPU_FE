@@ -1,3 +1,6 @@
+import { SchedulePanel } from '../../capacity/capacity-panel'
+import { TaskSkillsPanel } from '../../ai/components/task-skills-panel'
+import { AssigneeSuggestions } from '../../ai/components/assignee-suggestions'
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -122,6 +125,8 @@ export function TaskDetailPage() {
         </div>
       </section>
 
+      <SchedulePanel projectId={projectId} taskId={task.id} /><TaskSkillsPanel projectId={projectId} taskId={taskId} />
+      {project?.myPermissions?.includes('task.assign') && <AssigneeSuggestions projectId={projectId} taskId={taskId} assigneeId={task.assignee?.id} />}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">

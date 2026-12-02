@@ -20,6 +20,7 @@ const createTaskSchema = z.object({
   assigneeUserId: z.string().optional(),
   estimatedHours: z.string().optional(),
   dueDate: z.string().optional(),
+  startDate: z.string().optional(),
 })
 
 type FormValues = z.infer<typeof createTaskSchema>
@@ -68,6 +69,7 @@ export function CreateTaskModal({ projectId, open, onClose }: Props) {
       assigneeUserId: '',
       estimatedHours: '',
       dueDate: '',
+      startDate: '',
     },
   })
 
@@ -94,6 +96,7 @@ export function CreateTaskModal({ projectId, open, onClose }: Props) {
         assigneeUserId: values.assigneeUserId || undefined,
         estimatedHours: values.estimatedHours ? Number(values.estimatedHours) : undefined,
         dueDate: values.dueDate || undefined,
+        startDate: values.startDate || undefined,
       })
 
       reset()
@@ -248,6 +251,7 @@ export function CreateTaskModal({ projectId, open, onClose }: Props) {
               />
             </div>
 
+            <div><label className="mb-1 block text-sm font-medium text-slate-700">Start date<input type="date" {...register('startDate')} className="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-3" /></label></div>
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">
                 Due date

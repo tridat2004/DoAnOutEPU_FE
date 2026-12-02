@@ -6,7 +6,7 @@ export function GuestRoute() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
 
   if (isAuthenticated) {
-    return <Navigate to="/hub/home" replace state={{ from: location }} />
+    return <Navigate to="/hub/workspace-boards" replace state={{ from: location }} />
   }
 
   return <Outlet />

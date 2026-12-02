@@ -1,14 +1,16 @@
+import { Sparkles } from 'lucide-react'
 import { CSS } from '@dnd-kit/utilities'
 import { useSortable } from '@dnd-kit/sortable'
-import { Clock3 } from 'lucide-react'
 import type { BoardTaskItem } from '../api/board.api'
 
 type Props = {
   task: BoardTaskItem
+  completed?: boolean
+  onSuggest?: (task: BoardTaskItem) => void
   onOpen?: (task: BoardTaskItem) => void
 }
 
-export function TaskBoardCard({ task, onOpen }: Props) {
+export function TaskBoardCard({ task, onOpen, onSuggest, completed = false }: Props) {
   const {
     attributes,
     listeners,
@@ -29,55 +31,21 @@ export function TaskBoardCard({ task, onOpen }: Props) {
     transition,
   }
 
+  const overdue = !completed && task.dueDate && new Date(task.dueDate) < new Date()
+  const priorityColor = task.priority?.code === 'high' ? 'bg-orange-100 text-orange-800' : task.priority?.code === 'medium' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
+
   return (
-    <div ref={setNodeRef} style={style}>
-      <div
-        role="button"
-        onClick={() => onOpen?.(task)}
-        className={`cursor-pointer rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition ${
-          isDragging ? 'opacity-60' : 'hover:-translate-y-0.5 hover:shadow-md'
-        }`}
-      >
-        <div
-          {...attributes}
-          {...listeners}
-          onClick={(e) => e.stopPropagation()}
-          className="mb-3 cursor-grab rounded-xl bg-slate-50 px-3 py-2 text-xs font-medium text-slate-500 active:cursor-grabbing"
-        >
-          Drag
-        </div>
-
-        <div className="mb-2 flex items-start justify-between gap-3">
-          <div className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
-            {task.taskCode}
-          </div>
-
-          <span className="text-xs font-medium text-slate-500">
-            {task.priority?.name || 'No priority'}
-          </span>
-        </div>
-
-        <h4 className="text-sm font-semibold text-slate-900">{task.title}</h4>
-
-        <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-500">
-          {task.description || 'No description yet.'}
-        </p>
-
-        <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
-          <span>{task.assignee?.fullName || 'Unassigned'}</span>
-
-          <div className="flex items-center gap-3">
-            {task.dueDate ? (
-              <span className="inline-flex items-center gap-1">
-                <Clock3 size={13} />
-                {new Date(task.dueDate).toLocaleDateString('vi-VN')}
-              </span>
-            ) : null}
-
-            <span>{task.estimatedHours ? `${task.estimatedHours}h` : '-'}</span>
-          </div>
-        </div>
+    <article ref={setNodeRef} style={style} className={`rounded-lg border border-slate-200 bg-white p-3 shadow-sm ${isDragging ? 'opacity-60' : ''}`}>
+      <div {...attributes} {...listeners} aria-label={`Move ${task.taskCode}`} className="mb-2 cursor-grab text-xs text-slate-500 active:cursor-grabbing">{task.taskCode}</div>
+      <button type="button" onClick={() => onOpen?.(task)} className={`w-full text-left text-sm font-medium text-slate-900 hover:text-blue-600 ${completed ? 'line-through text-slate-500' : ''}`}>{task.title}</button>
+      <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
+        {!completed && task.priority && <span className={`rounded px-1.5 py-0.5 font-medium ${priorityColor}`}>{task.priority.name}</span>}
+        {task.dueDate && <span className={overdue ? 'rounded bg-red-50 px-1.5 py-0.5 text-red-700' : ''}>
+          {overdue ? 'Overdue' : 'Due'} {new Date(task.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+        </span>}
+        {!task.assignee && !completed && onSuggest && <button type="button" onClick={() => onSuggest(task)} className="ml-auto inline-flex items-center gap-1 rounded border border-teal-300 px-2 py-1 text-[11px] font-medium text-teal-700 hover:bg-teal-50"><Sparkles size={12} />Suggest</button>}
+        {task.assignee && <span title={task.assignee.fullName} className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[10px] font-semibold text-white">{task.assignee.fullName.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span>}
       </div>
-    </div>
+    </article>
   )
 }

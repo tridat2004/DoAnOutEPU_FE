@@ -68,13 +68,13 @@ export function AttachmentViewerModal({ open, attachment, onClose }: Props) {
             )
           ) : (
             <div className="flex flex-col items-center justify-center text-center">
-              <p className="text-3xl font-semibold">Không có bản xem trước cho tệp đính kèm này.</p>
+              <p className="text-3xl font-semibold">No preview is available for this attachment.</p>
               <button
                 type="button"
                 onClick={handleDownload}
                 className="mt-6 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700"
               >
-                Tải xuống
+                Download
               </button>
             </div>
           )}
@@ -94,7 +94,7 @@ export function AttachmentViewerModal({ open, attachment, onClose }: Props) {
               className="inline-flex items-center gap-2 text-white hover:underline"
             >
               <ExternalLink size={16} />
-              Mở trong tab mới
+              Open in a new tab
             </button>
 
             <button
@@ -103,7 +103,7 @@ export function AttachmentViewerModal({ open, attachment, onClose }: Props) {
               className="inline-flex items-center gap-2 text-white hover:underline"
             >
               <Download size={16} />
-              Tải xuống
+              Download
             </button>
 
             <button
@@ -112,7 +112,7 @@ export function AttachmentViewerModal({ open, attachment, onClose }: Props) {
               className="inline-flex items-center gap-2 text-white hover:underline"
             >
               <X size={16} />
-              Xóa
+              Delete
             </button>
           </div>
         </div>

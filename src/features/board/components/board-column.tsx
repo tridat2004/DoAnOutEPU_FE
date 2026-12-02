@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import type { ReactNode } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import { ActionsMenu } from '../../../components/common/actions-menu'
 import type { BoardColumn, BoardTaskItem } from '../api/board.api'
 import { TaskBoardCard } from './task-board-card'
 
@@ -13,6 +13,7 @@ type Props = {
   canMoveLeft?: boolean
   canMoveRight?: boolean
   onQuickCreateTask: (input: { title: string; statusId: string }) => Promise<void>
+  onSuggest?: (task: BoardTaskItem) => void
   onOpenTask?: (task: BoardTaskItem, column: BoardColumn) => void
   onEdit?: (column: BoardColumn) => void
   onDelete?: (column: BoardColumn) => void
@@ -27,6 +28,7 @@ export function BoardColumnComponent({
   canMoveRight = false,
   onQuickCreateTask,
   onOpenTask,
+  onSuggest,
   onEdit,
   onDelete,
   onMove,
@@ -52,7 +54,7 @@ export function BoardColumnComponent({
       setNewTaskTitle('')
       setIsAddingTask(false)
     } catch {
-      window.alert('Khong the tao task')
+      window.alert('Unable to create the task')
     } finally {
       setIsSubmitting(false)
     }
@@ -65,7 +67,7 @@ export function BoardColumnComponent({
   }
 
   return (
-    <section className="w-[300px] shrink-0 rounded-lg border border-slate-200 bg-slate-50 p-3">
+    <section className="min-w-0 self-start rounded-xl bg-slate-100 p-3">
       <div className="mb-3 flex min-h-8 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span
@@ -86,28 +88,12 @@ export function BoardColumnComponent({
         </div>
 
         {canManage && (
-          <div className="flex shrink-0 items-center">
-            <IconButton
-              label="Move column left"
-              disabled={!canMoveLeft}
-              onClick={() => onMove?.(column, -1)}
-            >
-              <ChevronLeft size={15} />
-            </IconButton>
-            <IconButton
-              label="Move column right"
-              disabled={!canMoveRight}
-              onClick={() => onMove?.(column, 1)}
-            >
-              <ChevronRight size={15} />
-            </IconButton>
-            <IconButton label="Edit column" onClick={() => onEdit?.(column)}>
-              <Pencil size={14} />
-            </IconButton>
-            <IconButton label="Delete column" onClick={() => onDelete?.(column)} danger>
-              <Trash2 size={14} />
-            </IconButton>
-          </div>
+          <ActionsMenu label={`Actions for ${column.name}`} actions={[
+            { label: 'Move column left', disabled: !canMoveLeft, onClick: () => onMove?.(column, -1) },
+            { label: 'Move column right', disabled: !canMoveRight, onClick: () => onMove?.(column, 1) },
+            { label: 'Edit column', onClick: () => onEdit?.(column) },
+            { label: 'Delete column', danger: true, onClick: () => onDelete?.(column) },
+          ]} />
         )}
       </div>
 
@@ -117,13 +103,13 @@ export function BoardColumnComponent({
       >
         <div
           ref={setNodeRef}
-          className={`min-h-[320px] space-y-3 rounded-md p-1 transition ${
+          className={`min-h-12 space-y-2 rounded-md p-1 transition ${
             isOver ? 'bg-blue-50' : ''
           }`}
         >
           {column.tasks.length === 0 && (
             <div className="rounded-md border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-400">
-              Chua co task nao
+              No tasks yet
             </div>
           )}
 
@@ -131,6 +117,8 @@ export function BoardColumnComponent({
             <TaskBoardCard
               key={task.id}
               task={task}
+              onSuggest={onSuggest}
+              completed={['done', 'completed'].includes(column.code.toLowerCase())}
               onOpen={(selectedTask) => onOpenTask?.(selectedTask, column)}
             />
           ))}
@@ -156,7 +144,7 @@ export function BoardColumnComponent({
               onChange={(event) => setNewTaskTitle(event.target.value)}
               rows={3}
               autoFocus
-              placeholder="Nhap ten task..."
+              placeholder="Enter task title..."
               className="w-full resize-none rounded-md border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-400"
               onKeyDown={(event) => {
                 if (event.key === 'Escape') {
@@ -177,7 +165,7 @@ export function BoardColumnComponent({
                 disabled={!newTaskTitle.trim() || isSubmitting}
                 className="rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
               >
-                {isSubmitting ? 'Dang tao...' : 'Add task'}
+                {isSubmitting ? 'Creating...' : 'Add task'}
               </button>
               <button
                 type="button"
@@ -192,36 +180,5 @@ export function BoardColumnComponent({
         )}
       </div>
     </section>
-  )
-}
-
-function IconButton({
-  label,
-  disabled,
-  danger = false,
-  onClick,
-  children,
-}: {
-  label: string
-  disabled?: boolean
-  danger?: boolean
-  onClick: () => void
-  children: ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className={`grid h-7 w-7 place-items-center rounded-md transition disabled:cursor-not-allowed disabled:opacity-30 ${
-        danger
-          ? 'text-slate-400 hover:bg-red-50 hover:text-red-600'
-          : 'text-slate-400 hover:bg-slate-200 hover:text-slate-700'
-      }`}
-    >
-      {children}
-    </button>
   )
 }

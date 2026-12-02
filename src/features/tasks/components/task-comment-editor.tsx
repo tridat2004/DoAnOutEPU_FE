@@ -33,7 +33,7 @@ export function TaskCommentEditor({
         openOnClick: false,
       }),
       Placeholder.configure({
-        placeholder: 'Viết bình luận...',
+        placeholder: 'Write a comment...',
       }),
     ],
     content: value,
@@ -53,7 +53,7 @@ export function TaskCommentEditor({
 
   function handleSetLink() {
     const previousUrl = editor!.getAttributes('link').href
-    const url = window.prompt('Nhập link', previousUrl)
+    const url = window.prompt('Enter a link', previousUrl)
 
     if (url === null) return
 

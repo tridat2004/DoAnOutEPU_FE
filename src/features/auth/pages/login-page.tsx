@@ -41,7 +41,7 @@ export function LoginPage() {
       const redirectTo = (
         location.state as { from?: { pathname?: string } } | null
       )?.from?.pathname
-      navigate(redirectTo || '/hub/home', { replace: true })
+      navigate(redirectTo || '/hub/workspace-boards', { replace: true })
     } catch (error: any) {
       setServerError(
         error?.response?.data?.message || 'Sign in failed. Please try again.',

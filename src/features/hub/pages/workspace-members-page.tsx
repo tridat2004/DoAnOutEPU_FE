@@ -1,120 +1,35 @@
-import { useMemo, useState } from 'react'
-import { useUsers } from '../../projects/hooks/use-projects'
+import { useEffect, useRef, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Search, Users, X } from 'lucide-react'
+import { api } from '../../../lib/axios'
+import { profileError } from '../../profile/profile.api'
+type Person={id:string;fullName:string;username:string;email:string;isActive:boolean;systemRole:string;bio:string;availabilityHours:number|null;projectCount:number;openTasks:number;skills:{id:string;name:string;level:number}[]}
+type Directory={data:Person[];meta:{total:number;page:number;limit:number;totalPages:number};scope:string}
+export function WorkspaceMembersPage(){
+ const [input,setInput]=useState(''),[keyword,setKeyword]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<Person|null>(null)
+ useEffect(()=>{if(input.trim()===keyword)return;const timer=setTimeout(()=>{setKeyword(input.trim());setPage(1)},300);return()=>clearTimeout(timer)},[input,keyword])
+ const query=useQuery({queryKey:['people-directory',keyword,page],queryFn:async()=>(await api.get<Directory>('/users/directory',{params:{keyword,page,limit:12}})).data,placeholderData:keepPreviousData,retry:false})
+ return <div className="mx-auto w-full min-w-0 max-w-[1480px] space-y-4">
 
-export function WorkspaceMembersPage() {
-  const [keyword, setKeyword] = useState('')
+  <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 pb-4">
+   <div className="flex items-center gap-2 rounded-lg bg-teal-50 px-3 py-2.5 text-sm font-semibold text-teal-900"><Users size={17}/>Directory {query.data&&<span className="rounded bg-white px-1.5 py-0.5 text-xs">{query.data.meta.total}</span>}</div>
+   <div className="relative ml-auto w-full sm:w-80"><Search size={18} aria-hidden="true" className="absolute left-3 top-3 text-slate-400"/><input aria-label="Search people" value={input} onChange={e=>setInput(e.target.value)} maxLength={100} placeholder="Search name, email or skill..." className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-3 text-sm outline-none focus:border-blue-500"/></div>
+  </div>
+  <p className="text-sm text-slate-500">{query.data?.scope==='shared-projects'?'People in your active projects.':'Add people to a project from its Members tab.'}</p>
+  {query.isPending&&<div role="status" aria-label="Loading people" className="grid gap-4 md:grid-cols-2">{[1,2,3,4].map(i=><div key={i} className="h-52 animate-pulse rounded-2xl bg-slate-100"/>)}</div>}
+  {query.isError&&<div role="alert" className="rounded-xl bg-red-50 p-5 text-sm text-red-700">{profileError(query.error,'Unable to load people.')} <button onClick={()=>void query.refetch()} className="underline">Retry</button></div>}
+  {query.data&&!query.data.data.length&&<div className="rounded-2xl border border-slate-200 bg-white p-12 text-center"><Users size={28} className="mx-auto mb-4 text-slate-400"/><h2 className="text-lg font-semibold">No people found</h2><p className="mt-2 text-sm text-slate-500">{keyword?'Try another name or skill.':'People you can view will appear here.'}</p>{keyword&&<button onClick={()=>setInput('')} className="mt-4 text-sm text-blue-600">Clear search</button>}</div>}
+  <div className="grid min-w-0 gap-4 md:grid-cols-2 2xl:grid-cols-3">{query.data?.data.map(person=><article key={person.id} className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-teal-200 hover:shadow-md"><div className="flex items-start gap-3"><span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-blue-50 text-base font-semibold text-blue-700">{person.fullName.split(' ').map(n=>n[0]).slice(0,2).join('')}</span><div className="min-w-0 flex-1"><h2 className="break-words text-base font-semibold">{person.fullName}</h2><p className="break-all text-sm text-slate-500">{person.email}</p></div><span className={`rounded-full px-2 py-1 text-xs ${person.isActive?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500'}`}>{person.isActive?'Active':'Suspended'}</span></div>
+   <div className="my-4 flex min-h-8 flex-wrap items-center gap-2">{person.skills.slice(0,4).map(s=><span key={s.id} className="rounded-md bg-teal-50 px-2 py-1 text-sm text-teal-800">{s.name} · {s.level}/5</span>)}{person.skills.length>4&&<span className="text-xs text-slate-500">+{person.skills.length-4} more</span>}{!person.skills.length&&<span className="text-sm text-slate-400">No skills added yet</span>}</div>
+   <PersonStats person={person}/><button onClick={()=>setSelected(person)} className="mt-4 self-end rounded-lg px-3 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-50">View profile</button>
+  </article>)}</div>
 
-  const { data, isLoading, isError } = useUsers(keyword)
-  const users = useMemo(() => data?.data || [], [data])
-
-  return (
-    <div className="space-y-8">
-      <section>
-        <div className="flex items-center gap-3">
-          <h1 className="text-5xl font-semibold tracking-tight text-slate-900">
-            Collaborators
-          </h1>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-lg font-semibold text-slate-700">
-            {users.length} / 10
-          </span>
-        </div>
-
-        <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
-          <h3 className="text-xl font-semibold text-slate-900">
-            Upgrade to control more permissions
-          </h3>
-          <p className="mt-3 text-sm leading-6 text-slate-600">
-            Decide who can send invites, edit workspace settings and more with Premium.
-          </p>
-          <button className="mt-4 text-sm font-semibold text-blue-700 hover:underline">
-            Try Premium free for 14 days
-          </button>
-        </div>
-      </section>
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex flex-wrap gap-6 text-lg">
-            <button className="font-semibold text-blue-700">Members ({users.length})</button>
-            <button className="text-slate-500">Single Board Guest (1)</button>
-            <button className="text-slate-500">Multi Board Guest (0)</button>
-            <button className="text-slate-500">Join Requests (0)</button>
-          </div>
-
-          <button className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700">
-            + Invite workspace members
-          </button>
-        </div>
-
-        <div className="mt-6 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-          <p className="max-w-4xl text-sm leading-6 text-slate-600">
-            Workspace members can view and join all visible workspace boards and create
-            new boards in the workspace.
-          </p>
-
-          <input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Filter by name"
-            className="min-w-[280px] rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none"
-          />
-        </div>
-
-        {isError && (
-          <div className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-600">
-            Failed to load members list.
-          </div>
-        )}
-
-        <div className="mt-6 divide-y divide-slate-200">
-          {isLoading &&
-            Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="grid grid-cols-[1.3fr_1fr_auto] gap-4 py-4">
-                <div className="h-10 animate-pulse rounded-xl bg-slate-100" />
-                <div className="h-10 animate-pulse rounded-xl bg-slate-100" />
-                <div className="h-10 w-48 animate-pulse rounded-xl bg-slate-100" />
-              </div>
-            ))}
-
-          {!isLoading &&
-            users.map((user) => (
-              <div
-                key={user.id}
-                className="grid grid-cols-1 gap-4 py-4 xl:grid-cols-[1.4fr_1fr_auto]"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 font-bold text-emerald-700">
-                    {(user.fullName || user.username).charAt(0).toUpperCase()}
-                  </div>
-
-                  <div>
-                    <p className="font-semibold text-slate-900">
-                      {user.fullName}{' '}
-                      <span className="font-normal text-slate-500">@{user.username}</span>
-                    </p>
-                    <p className="text-sm text-slate-500">{user.email}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center text-sm text-slate-500">
-                  {user.isActive ? 'Active' : 'Suspended'}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <button className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700">
-                    Boards (1)
-                  </button>
-                  <button className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700">
-                    Member
-                  </button>
-                  <button className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700">
-                    Remove
-                  </button>
-                </div>
-              </div>
-            ))}
-        </div>
-      </section>
-    </div>
-  )
+  {query.data&&<nav aria-label="People pagination" className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-4 text-sm text-slate-600"><span>Page {query.data.meta.page} of {Math.max(1,query.data.meta.totalPages)}</span><div className="flex gap-2"><button type="button" disabled={query.isFetching||page<=1} onClick={()=>setPage(p=>Math.max(1,p-1))} className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-medium hover:bg-slate-50 disabled:opacity-40">Previous</button><button type="button" disabled={query.isFetching||page>=query.data.meta.totalPages} onClick={()=>setPage(p=>p+1)} className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-medium hover:bg-slate-50 disabled:opacity-40">Next</button></div></nav>}
+  {selected&&<PersonProfile person={selected} onClose={()=>setSelected(null)}/>}
+ </div>
+}
+function PersonStats({person}:{person:Person}){return <dl className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-4">{[[person.projectCount,'Active projects'],[person.openTasks,'Open tasks'],[person.availabilityHours===null?'Not set':`${person.availabilityHours}h`,'Weekly capacity']].map(([value,label])=><div key={label} className="min-w-0"><dd className="text-lg font-semibold text-slate-800">{value}</dd><dt className="mt-1 text-xs text-slate-500">{label}</dt></div>)}</dl>}
+function PersonProfile({person,onClose}:{person:Person;onClose:()=>void}){
+ const ref=useRef<HTMLDialogElement>(null);useEffect(()=>{ref.current?.showModal()},[])
+ return <dialog ref={ref} onCancel={onClose} aria-labelledby="person-profile-title" className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl backdrop:bg-slate-900/40 sm:p-8"><header className="flex items-start justify-between gap-4"><div className="min-w-0"><h2 id="person-profile-title" className="break-words text-2xl font-semibold">{person.fullName}</h2><p className="mt-2 break-all text-sm text-slate-500">{person.email}</p><p className="mt-1 text-sm text-slate-500">@{person.username} · {person.systemRole==='ADMIN'?'System admin':'User'} · {person.isActive?'Active':'Suspended'}</p></div><button onClick={onClose} aria-label="Close profile" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={20}/></button></header><section className="my-6"><h3 className="text-base font-semibold">Experience</h3><p className="mt-2 whitespace-pre-wrap break-words text-base leading-7 text-slate-600">{person.bio||'No introduction added yet.'}</p></section><section className="mb-6"><h3 className="mb-3 text-base font-semibold">Skills</h3><div className="flex flex-wrap gap-2">{person.skills.map(s=><span key={s.id} className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700">{s.name} · {s.level}/5</span>)}{!person.skills.length&&<p className="text-sm text-slate-500">No skills added yet.</p>}</div></section><PersonStats person={person}/><p className="mt-6 text-sm leading-6 text-slate-500">Weekly capacity is shared across projects, not remaining free time. Skills are profile declarations.</p></dialog>
 }

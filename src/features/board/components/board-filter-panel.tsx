@@ -1,5 +1,5 @@
 import { X, Search, ChevronDown } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { BoardFilterState } from '../types/board-filter'
 
 type MemberOption = {
@@ -26,9 +26,28 @@ export function BoardFilterPanel({
   currentUserId,
 }: Props) {
   const [openMemberList, setOpenMemberList] = useState(false)
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    if (!open) return
+    function fitPanel() {
+      const panel = panelRef.current
+      if (!panel) return
+      const bounds = panel.getBoundingClientRect()
+      panel.style.maxHeight = `${Math.max(0, window.innerHeight - bounds.top - 16)}px`
+      panel.style.maxWidth = `${Math.max(0, document.documentElement.clientWidth - bounds.left - 32)}px`
+    }
+    fitPanel()
+    window.addEventListener('resize', fitPanel)
+    window.addEventListener('scroll', fitPanel, true)
+    return () => {
+      window.removeEventListener('resize', fitPanel)
+      window.removeEventListener('scroll', fitPanel, true)
+    }
+  }, [open])
 
   const selectedMemberNames = useMemo(() => {
-    if (value.assigneeIds.length === 0) return 'Chon thanh vien'
+    if (value.assigneeIds.length === 0) return 'Select members'
 
     const names = members
       .filter((member) => value.assigneeIds.includes(member.id))
@@ -78,10 +97,10 @@ export function BoardFilterPanel({
   }
 
   return (
-    <div className="absolute right-0 top-14 z-50 w-[380px] rounded-2xl border border-slate-200 bg-white shadow-2xl">
-      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4">
+    <div ref={panelRef} className="absolute left-0 top-12 z-50 flex flex-col w-[min(380px,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-4">
         <div className="w-8" />
-        <h3 className="text-sm font-semibold text-slate-700">Lọc</h3>
+        <h3 className="text-sm font-semibold text-slate-700">Filter</h3>
         <button
           type="button"
           onClick={onClose}
@@ -91,10 +110,10 @@ export function BoardFilterPanel({
         </button>
       </div>
 
-      <div className="max-h-[70vh] overflow-y-auto px-4 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         <div>
           <label className="mb-2 block text-sm font-semibold text-slate-700">
-            Từ khóa
+            Keyword
           </label>
 
           <div className="relative">
@@ -105,29 +124,29 @@ export function BoardFilterPanel({
             <input
               value={value.keyword}
               onChange={(e) => update('keyword', e.target.value)}
-              placeholder="Nhập từ khóa..."
+              placeholder="Enter keyword..."
               className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-3 text-sm outline-none transition focus:border-blue-400"
             />
           </div>
 
           <p className="mt-2 text-xs text-slate-500">
-            Tìm theo task code, tiêu đề, mô tả.
+            Search by task code, title, or description.
           </p>
         </div>
 
         <div className="mt-6">
-          <p className="mb-3 text-sm font-semibold text-slate-700">Thành viên</p>
+          <p className="mb-3 text-sm font-semibold text-slate-700">Members</p>
 
           <div className="space-y-3">
             <FilterCheckbox
               checked={value.noAssignee}
-              label="Không có thành viên"
+              label="Unassigned"
               onChange={() => update('noAssignee', !value.noAssignee)}
             />
 
             <FilterCheckbox
               checked={value.onlyMine}
-              label="Các thẻ đã chỉ định cho tôi"
+              label="Assigned to me"
               onChange={() => update('onlyMine', !value.onlyMine)}
             />
 
@@ -140,14 +159,15 @@ export function BoardFilterPanel({
                 <span className="truncate">{selectedMemberNames}</span>
                 <ChevronDown
                   size={16}
-                  className={`transition ${openMemberList ? 'rotate-180' : ''}`}
+                  strokeWidth={1.75}
+                  className={`ml-3 shrink-0 text-slate-500 transition ${openMemberList ? 'rotate-180' : ''}`}
                 />
               </button>
 
               {openMemberList && (
                 <div className="max-h-56 space-y-2 overflow-y-auto border-t border-slate-200 px-3 py-3">
                   {members.length === 0 && (
-                    <p className="text-sm text-slate-500">Chưa có thành viên nào</p>
+                    <p className="text-sm text-slate-500">No members yet</p>
                   )}
 
                   {members.map((member) => (
@@ -168,7 +188,7 @@ export function BoardFilterPanel({
 
                       <span className="text-sm text-slate-700">
                         {member.fullName}
-                        {currentUserId === member.id ? ' (Tôi)' : ''}
+                        {currentUserId === member.id ? ' (Me)' : ''}
                       </span>
                     </label>
                   ))}
@@ -184,62 +204,62 @@ export function BoardFilterPanel({
           <div className="space-y-3">
             <FilterCheckbox
               checked={value.completed}
-              label="Đã đánh dấu hoàn thành"
+              label="Completed"
               onChange={() => update('completed', !value.completed)}
             />
 
             <FilterCheckbox
               checked={value.notCompleted}
-              label="Không được đánh dấu là đã hoàn thành"
+              label="Not completed"
               onChange={() => update('notCompleted', !value.notCompleted)}
             />
           </div>
         </div>
 
         <div className="mt-6">
-          <p className="mb-3 text-sm font-semibold text-slate-700">Ngày hết hạn</p>
+          <p className="mb-3 text-sm font-semibold text-slate-700">Due date</p>
 
           <div className="space-y-3">
             <FilterCheckbox
               checked={value.noDueDate}
-              label="Không có ngày hết hạn"
+              label="No due date"
               onChange={() => update('noDueDate', !value.noDueDate)}
             />
 
             <FilterCheckbox
               checked={value.overdue}
-              label="Quá hạn"
+              label="Overdue"
               onChange={() => update('overdue', !value.overdue)}
             />
 
             <FilterCheckbox
               checked={value.dueTomorrow}
-              label="Sẽ hết hạn vào ngày mai"
+              label="Due tomorrow"
               onChange={() => update('dueTomorrow', !value.dueTomorrow)}
             />
 
             <FilterCheckbox
               checked={value.dueNext7Days}
-              label="Sẽ hết hạn vào tuần sau"
+              label="Due next week"
               onChange={() => update('dueNext7Days', !value.dueNext7Days)}
             />
 
             <FilterCheckbox
               checked={value.dueNext30Days}
-              label="Sẽ hết hạn vào tháng sau"
+              label="Due next month"
               onChange={() => update('dueNext30Days', !value.dueNext30Days)}
             />
           </div>
         </div>
       </div>
 
-      <div className="border-t border-slate-200 px-4 py-3">
+      <div className="shrink-0 border-t border-slate-200 px-4 py-3">
         <button
           type="button"
           onClick={clearAll}
           className="w-full rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-200"
         >
-          Xóa bộ lọc
+          Clear filters
         </button>
       </div>
     </div>

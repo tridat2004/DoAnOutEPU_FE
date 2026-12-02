@@ -1,3 +1,5 @@
+import { SchedulePanel } from '../../capacity/capacity-panel'
+import { TaskSkillsPanel } from '../../ai/components/task-skills-panel'
 import {
     useEffect,
     useMemo,
@@ -6,6 +8,7 @@ import {
     type ChangeEvent,
     type ReactNode,
 } from 'react'
+import { AssigneeSuggestions } from '../../ai/components/assignee-suggestions'
 import DOMPurify from 'dompurify'
 import {
     AlignLeft,
@@ -310,7 +313,7 @@ export function TaskDetailModal({
         availableStatuses.find((status) => status.id === currentStatusId)
             ?.name ||
         task?.status?.name ||
-        'Chưa rõ'
+        'Unknown'
 
     if (!open || !taskId) return null
 
@@ -351,7 +354,7 @@ export function TaskDetailModal({
     }
 
     async function handleDeleteComment(commentId: string) {
-        const confirmed = window.confirm('Xóa comment này?')
+        const confirmed = window.confirm('Delete this comment?')
         if (!confirmed) return
 
         await deleteCommentMutation.mutateAsync(commentId)
@@ -481,7 +484,7 @@ export function TaskDetailModal({
     }
 
     async function handleDeleteTaskAttachment(attachmentId: string) {
-        const confirmed = window.confirm('Xóa tệp đính kèm này?')
+        const confirmed = window.confirm('Delete this attachment?')
         if (!confirmed) return
 
         await deleteTaskAttachmentMutation.mutateAsync(attachmentId)
@@ -532,6 +535,7 @@ export function TaskDetailModal({
                     <button
                         type="button"
                         onClick={onClose}
+                        aria-label="Close task details"
                         className="absolute right-4 top-4 z-20 rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
                     >
                         <X size={18} />
@@ -540,11 +544,11 @@ export function TaskDetailModal({
                     {isLoading ? (
                         <div className="flex h-full w-full items-center justify-center gap-3 text-slate-500">
                             <Loader2 size={18} className="animate-spin" />
-                            Đang tải chi tiết task...
+                            Loading task details...
                         </div>
                     ) : task ? (
-                        <div className="flex h-full w-full overflow-hidden">
-                            <div className="min-w-0 flex-1 overflow-y-auto border-r border-slate-200 p-6">
+                        <div className="flex h-full w-full flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+                            <div className="min-w-0 flex-1 p-6 lg:overflow-y-auto">
                                 <div className="mb-4">
                                     {canChangeStatus ? (
                                         <select
@@ -582,7 +586,7 @@ export function TaskDetailModal({
                                             {task.title}
                                         </h2>
                                         <p className="mt-1 text-sm text-slate-500">
-                                            trong danh sách{' '}
+                                            in list{' '}
                                             <span className="font-medium text-slate-700">
                                                 {currentStatusName}
                                             </span>
@@ -606,14 +610,14 @@ export function TaskDetailModal({
                                             }`}
                                     >
                                         <Plus size={16} />
-                                        Thêm
+                                        Add
                                     </button>
 
                                     <div className="relative">
                                         <ModalActionButton
                                             active={openMenu === 'date'}
                                             icon={<CalendarDays size={16} />}
-                                            label="Ngày"
+                                            label="Dates"
                                             onClick={() =>
                                                 setOpenMenu((prev) =>
                                                     prev === 'date'
@@ -625,7 +629,7 @@ export function TaskDetailModal({
 
                                         {openMenu === 'date' && (
                                             <PopoverCard
-                                                title="Ngày"
+                                                title="Dates"
                                                 onClose={() =>
                                                     setOpenMenu(null)
                                                 }
@@ -633,7 +637,7 @@ export function TaskDetailModal({
                                                 <div className="space-y-3">
                                                     <div>
                                                         <label className="mb-1 block text-xs font-semibold text-slate-500">
-                                                            Ngày hết hạn
+                                                            Due date
                                                         </label>
                                                         <input
                                                             type="date"
@@ -652,7 +656,7 @@ export function TaskDetailModal({
 
                                                     <div>
                                                         <label className="mb-1 block text-xs font-semibold text-slate-500">
-                                                            Thời gian
+                                                            Time
                                                         </label>
                                                         <input
                                                             type="time"
@@ -681,8 +685,8 @@ export function TaskDetailModal({
                                                         className="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
                                                     >
                                                         {updateTaskMutation.isPending
-                                                            ? 'Đang lưu...'
-                                                            : 'Lưu'}
+                                                            ? 'Saving...'
+                                                            : 'Save'}
                                                     </button>
                                                 </div>
                                             </PopoverCard>
@@ -693,7 +697,7 @@ export function TaskDetailModal({
                                         <ModalActionButton
                                             active={openMenu === 'member'}
                                             icon={<UserPlus size={16} />}
-                                            label="Thành viên"
+                                            label="Members"
                                             onClick={() =>
                                                 setOpenMenu((prev) =>
                                                     prev === 'member'
@@ -705,7 +709,7 @@ export function TaskDetailModal({
 
                                         {openMenu === 'member' && (
                                             <PopoverCard
-                                                title="Thành viên"
+                                                title="Members"
                                                 onClose={() =>
                                                     setOpenMenu(null)
                                                 }
@@ -718,7 +722,7 @@ export function TaskDetailModal({
                                                                 e.target.value,
                                                             )
                                                         }
-                                                        placeholder="Tìm kiếm các thành viên"
+                                                        placeholder="Search members"
                                                         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
                                                     />
 
@@ -782,9 +786,7 @@ export function TaskDetailModal({
                                                         {filteredMembers.length ===
                                                             0 && (
                                                                 <div className="rounded-lg border border-dashed border-slate-300 p-3 text-sm text-slate-500">
-                                                                    Không tìm thấy
-                                                                    thành viên phù
-                                                                    hợp.
+                                                                    No matching members.
                                                                 </div>
                                                             )}
                                                     </div>
@@ -803,14 +805,14 @@ export function TaskDetailModal({
                                     >
                                         <Paperclip size={16} />
                                         {createTaskAttachmentsMutation.isPending
-                                            ? 'Đang tải...'
-                                            : 'Đính kèm'}
+                                            ? 'Loading...'
+                                            : 'Attach'}
                                     </button>
                                 </div>
 
                                 <section className="mb-8">
                                     <h3 className="mb-3 text-sm font-semibold text-slate-700">
-                                        Thành viên
+                                        Members
                                     </h3>
 
                                     <div className="flex items-center gap-2">
@@ -850,7 +852,7 @@ export function TaskDetailModal({
                                             className="text-slate-700"
                                         />
                                         <h3 className="text-lg font-semibold text-slate-900">
-                                            Mô tả
+                                            Description
                                         </h3>
                                     </div>
 
@@ -864,7 +866,7 @@ export function TaskDetailModal({
                                         >
                                             {task.description?.trim()
                                                 ? task.description
-                                                : 'Thêm mô tả chi tiết hơn...'}
+                                                : 'Add a more detailed description...'}
                                         </button>
                                     ) : (
                                         <div className="rounded-xl border border-slate-300 bg-white p-4">
@@ -891,8 +893,8 @@ export function TaskDetailModal({
                                                     className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
                                                 >
                                                     {updateTaskMutation.isPending
-                                                        ? 'Đang lưu...'
-                                                        : 'Lưu'}
+                                                        ? 'Saving...'
+                                                        : 'Save'}
                                                 </button>
 
                                                 <button
@@ -908,7 +910,7 @@ export function TaskDetailModal({
                                                     }}
                                                     className="rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200"
                                                 >
-                                                    Hủy
+                                                    Cancel
                                                 </button>
                                             </div>
                                         </div>
@@ -923,7 +925,7 @@ export function TaskDetailModal({
                                                 className="text-slate-700"
                                             />
                                             <h3 className="text-lg font-semibold text-slate-900">
-                                                Các tập tin đính kèm
+                                                Attachments
                                             </h3>
                                         </div>
 
@@ -938,8 +940,8 @@ export function TaskDetailModal({
                                             className="rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-50"
                                         >
                                             {createTaskAttachmentsMutation.isPending
-                                                ? 'Đang tải...'
-                                                : 'Thêm'}
+                                                ? 'Loading...'
+                                                : 'Add'}
                                         </button>
                                     </div>
 
@@ -1000,7 +1002,7 @@ export function TaskDetailModal({
                                                                         ? formatTimeAgo(
                                                                             attachment.createdAt,
                                                                         )
-                                                                        : 'Đã thêm'}
+                                                                        : 'Added'}
                                                                 </p>
                                                             </div>
                                                         </div>
@@ -1055,13 +1057,11 @@ export function TaskDetailModal({
                                         </div>
                                     ) : (
                                         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500">
-                                            Chưa có tệp đính kèm nào.
+                                            No attachments yet.
                                         </div>
                                     )}
                                 </section>
-                            </div>
-
-                            <div className="w-[360px] shrink-0 overflow-y-auto bg-slate-50 p-5">
+                                <section className="mt-6 border-t border-slate-200 pt-6">
                                 <div className="mb-4 flex items-center justify-between">
                                     <div className="flex items-center gap-2">
                                         <MessageSquare
@@ -1069,7 +1069,7 @@ export function TaskDetailModal({
                                             className="text-slate-700"
                                         />
                                         <h3 className="text-lg font-semibold text-slate-900">
-                                            Nhận xét và hoạt động
+                                            Comments and activity
                                         </h3>
                                     </div>
                                 </div>
@@ -1131,8 +1131,8 @@ export function TaskDetailModal({
                                         className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
                                     >
                                         {createCommentMutation.isPending
-                                            ? 'Đang gửi...'
-                                            : 'Lưu'}
+                                            ? 'Sending...'
+                                            : 'Save'}
                                     </button>
                                 </div>
 
@@ -1160,7 +1160,7 @@ export function TaskDetailModal({
                                                         <span className="font-semibold text-slate-900">
                                                             {item.actor
                                                                 ?.fullName ||
-                                                                'Người dùng'}
+                                                                'User'}
                                                         </span>
                                                         <span className="text-xs text-blue-600">
                                                             {formatTimeAgo(
@@ -1203,8 +1203,8 @@ export function TaskDetailModal({
                                                                             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
                                                                         >
                                                                             {updateCommentMutation.isPending
-                                                                                ? 'Đang lưu...'
-                                                                                : 'Lưu'}
+                                                                                ? 'Saving...'
+                                                                                : 'Save'}
                                                                         </button>
 
                                                                         <button
@@ -1219,7 +1219,7 @@ export function TaskDetailModal({
                                                                             }}
                                                                             className="rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200"
                                                                         >
-                                                                            Hủy
+                                                                            Cancel
                                                                         </button>
                                                                     </div>
                                                                 </div>
@@ -1364,8 +1364,7 @@ export function TaskDetailModal({
                                                                             }
                                                                             className="hover:text-slate-700 hover:underline"
                                                                         >
-                                                                            Chỉnh
-                                                                            sửa
+                                                                            Edit
                                                                         </button>
 
                                                                         <span>
@@ -1381,7 +1380,7 @@ export function TaskDetailModal({
                                                                             }
                                                                             className="hover:text-red-600 hover:underline"
                                                                         >
-                                                                            Xóa
+                                                                            Delete
                                                                         </button>
                                                                     </div>
 
@@ -1440,16 +1439,20 @@ export function TaskDetailModal({
                                         ))
                                     ) : (
                                         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500">
-                                            Chưa có hoạt động hoặc bình luận
-                                            nào.
+                                            No activity or comments yet.
                                         </div>
                                     )}
                                 </div>
+                                </section>
                             </div>
+                            {project?.myPermissions?.some(p => ['task.view', 'task.update', 'task.assign'].includes(p)) && <aside className="w-full shrink-0 bg-slate-50 p-5 pt-16 lg:w-[360px] lg:overflow-y-auto">
+                              <div className="space-y-4"><SchedulePanel projectId={projectId} taskId={task.id} /><TaskSkillsPanel key={task.id} projectId={projectId} taskId={task.id} />
+                              {project.myPermissions?.includes('task.assign') && <AssigneeSuggestions projectId={projectId} taskId={task.id} assigneeId={task.assignee?.id} />}</div>
+                            </aside>}
                         </div>
                     ) : (
                         <div className="flex h-full w-full items-center justify-center text-slate-500">
-                            Không tải được chi tiết task.
+                            Unable to load task details.
                         </div>
                     )}
                 </div>
@@ -1572,10 +1575,10 @@ function formatTimeAgo(dateString: string) {
     const hour = 60 * minute
     const day = 24 * hour
 
-    if (diff < minute) return 'vừa xong'
-    if (diff < hour) return `${Math.floor(diff / minute)} phút trước`
-    if (diff < day) return `${Math.floor(diff / hour)} giờ trước`
-    return `${Math.floor(diff / day)} ngày trước`
+    if (diff < minute) return 'just now'
+    if (diff < hour) return `${Math.floor(diff / minute)} minutes ago`
+    if (diff < day) return `${Math.floor(diff / hour)} hours ago`
+    return `${Math.floor(diff / day)} days ago`
 }
 
 function formatDateInputValue(date: Date) {
@@ -1613,34 +1616,34 @@ function buildHistoryMessage(
     newValue?: string | null,
 ) {
     if (fieldName === 'status') {
-        return `đã chuyển trạng thái từ ${oldValue || 'trống'} sang ${newValue || 'trống'
+        return `changed status from ${oldValue || 'none'} to ${newValue || 'none'
             }`
     }
 
     if (fieldName === 'assignee') {
-        return `đã đổi người được giao từ ${oldValue || 'trống'} sang ${newValue || 'trống'
+        return `changed assignee from ${oldValue || 'none'} to ${newValue || 'none'
             }`
     }
 
     if (fieldName === 'priority') {
-        return `đã đổi độ ưu tiên từ ${oldValue || 'trống'} sang ${newValue || 'trống'
+        return `changed priority from ${oldValue || 'none'} to ${newValue || 'none'
             }`
     }
 
     if (fieldName === 'dueDate') {
-        return `đã đổi ngày hết hạn từ ${oldValue || 'trống'} sang ${newValue || 'trống'
+        return `changed due date from ${oldValue || 'none'} to ${newValue || 'none'
             }`
     }
 
     if (fieldName === 'description') {
-        return 'đã cập nhật mô tả'
+        return 'updated the description'
     }
 
     if (fieldName === 'comment') {
-        return 'đã thêm bình luận'
+        return 'added a comment'
     }
 
-    return `đã cập nhật ${fieldName}`
+    return `updated ${fieldName}`
 }
 
 function stripHtml(html: string) {

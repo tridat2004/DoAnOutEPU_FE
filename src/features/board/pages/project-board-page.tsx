@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
 import { AxiosError } from 'axios'
 import { useParams } from 'react-router-dom'
 import {
@@ -11,7 +10,8 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core'
-import { Filter, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Filter, Plus, Sparkles } from 'lucide-react'
+import { ActionsMenu } from '../../../components/common/actions-menu'
 
 import { useAuthStore } from '../../auth/store/auth-store'
 import { useProjectDetail } from '../../projects/hooks/use-projects'
@@ -31,6 +31,7 @@ import {
 import type { BoardColumn, BoardTaskItem } from '../api/board.api'
 import { BoardColumnComponent } from '../components/board-column'
 import { BoardFilterPanel } from '../components/board-filter-panel'
+import { AssignmentDialog } from '../../ai/components/assignment-dialog'
 import { TaskDetailModal } from '../components/task-detail-modal'
 import {
   defaultBoardFilterState,
@@ -62,6 +63,8 @@ export function ProjectBoardPage() {
   const canManage =
     projectData?.data.myPermissions?.includes('board.manage') ?? false
 
+  const [suggestionTaskId, setSuggestionTaskId] = useState<string | null>(null)
+  const canAssign = projectData?.data.myPermissions?.includes('task.assign') ?? false
   const [activeTask, setActiveTask] = useState<BoardTaskItem | null>(null)
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const [localColumns, setLocalColumns] = useState<BoardColumn[]>([])
@@ -169,7 +172,7 @@ export function ProjectBoardPage() {
   if (isError || !board) {
     return (
       <div className="rounded-3xl bg-red-50 p-6 text-red-600 shadow-sm">
-        Khong the tai du lieu board.
+        Unable to load the board.
       </div>
     )
   }
@@ -269,9 +272,22 @@ export function ProjectBoardPage() {
         statusId: targetColumn.statusId,
         targetIndex: boundedTargetIndex,
       })
-    } catch {
+    } catch (error) {
       setLocalColumns(prevColumns)
-      window.alert('Khong the di chuyen task')
+      const message =
+        error &&
+        typeof error === 'object' &&
+        'response' in error &&
+        error.response &&
+        typeof error.response === 'object' &&
+        'data' in error.response &&
+        error.response.data &&
+        typeof error.response.data === 'object' &&
+        'message' in error.response.data &&
+        typeof error.response.data.message === 'string'
+          ? error.response.data.message
+          : 'Unable to move the task'
+      window.alert(message)
     }
   }
 
@@ -334,58 +350,58 @@ export function ProjectBoardPage() {
       })
     } catch {
       setLocalColumns(prevColumns)
-      window.alert('Không thể cập nhật trạng thái task')
+      window.alert('Unable to update task status')
       throw new Error('Could not update task status')
     }
   }
 
   async function handleCreateBoard() {
-    const name = window.prompt('Ten board moi')?.trim()
+    const name = window.prompt('New board name')?.trim()
     if (!name) return
 
     try {
       const response = await createBoardMutation.mutateAsync(name)
       setSelectedBoardId(response.data.board.id)
     } catch (error: unknown) {
-      window.alert(getApiErrorMessage(error, 'Khong the tao board'))
+      window.alert(getApiErrorMessage(error, 'Unable to create the board'))
     }
   }
 
   async function handleRenameBoard() {
     if (!board) return
-    const name = window.prompt('Ten board', board.board.name)?.trim()
+    const name = window.prompt('Board name', board.board.name)?.trim()
     if (!name || name === board.board.name) return
 
     try {
       await updateBoardMutation.mutateAsync({ boardId: board.board.id, name })
     } catch (error: unknown) {
-      window.alert(getApiErrorMessage(error, 'Khong the cap nhat board'))
+      window.alert(getApiErrorMessage(error, 'Unable to update the board'))
     }
   }
 
   async function handleDeleteBoard() {
     if (!board) return
-    if (!window.confirm(`Xoa board "${board.board.name}"?`)) return
+    if (!window.confirm(`Delete board "${board.board.name}"?`)) return
 
     try {
       await deleteBoardMutation.mutateAsync(board.board.id)
       const nextBoard = boards.find((item) => item.id !== board.board.id)
       setSelectedBoardId(nextBoard?.id ?? '')
     } catch (error: unknown) {
-      window.alert(getApiErrorMessage(error, 'Khong the xoa board'))
+      window.alert(getApiErrorMessage(error, 'Unable to delete the board'))
     }
   }
 
   async function handleCreateColumn() {
     if (!board) return
-    const name = window.prompt('Ten column moi')?.trim()
+    const name = window.prompt('New column name')?.trim()
     if (!name) return
-    const color = window.prompt('Mau column (hex)', '#64748B')?.trim() || '#64748B'
-    const limitInput = window.prompt('WIP limit (de trong neu khong gioi han)', '')?.trim()
+    const color = window.prompt('Column color (hex)', '#64748B')?.trim() || '#64748B'
+    const limitInput = window.prompt('WIP limit (leave blank for no limit)', '')?.trim()
     if (limitInput === undefined) return
     const wipLimit = limitInput ? Number(limitInput) : undefined
     if (wipLimit !== undefined && (!Number.isInteger(wipLimit) || wipLimit < 1)) {
-      window.alert('WIP limit phai la so nguyen lon hon 0')
+      window.alert('WIP limit must be a whole number greater than 0')
       return
     }
 
@@ -395,24 +411,24 @@ export function ProjectBoardPage() {
         payload: { name, color, wipLimit },
       })
     } catch (error: unknown) {
-      window.alert(getApiErrorMessage(error, 'Khong the tao column'))
+      window.alert(getApiErrorMessage(error, 'Unable to create the column'))
     }
   }
 
   async function handleEditColumn(column: BoardColumn) {
     if (!board) return
-    const name = window.prompt('Ten column', column.name)?.trim()
+    const name = window.prompt('Column name', column.name)?.trim()
     if (!name) return
-    const color = window.prompt('Mau column (hex)', column.color ?? '#64748B')?.trim()
+    const color = window.prompt('Column color (hex)', column.color ?? '#64748B')?.trim()
     if (!color) return
     const limitInput = window.prompt(
-      'WIP limit (de trong neu khong gioi han)',
+      'WIP limit (leave blank for no limit)',
       column.wipLimit?.toString() ?? '',
     )?.trim()
     if (limitInput === undefined) return
     const wipLimit = limitInput ? Number(limitInput) : null
     if (wipLimit !== null && (!Number.isInteger(wipLimit) || wipLimit < 1)) {
-      window.alert('WIP limit phai la so nguyen lon hon 0')
+      window.alert('WIP limit must be a whole number greater than 0')
       return
     }
 
@@ -423,12 +439,12 @@ export function ProjectBoardPage() {
         payload: { name, color, wipLimit },
       })
     } catch (error: unknown) {
-      window.alert(getApiErrorMessage(error, 'Khong the cap nhat column'))
+      window.alert(getApiErrorMessage(error, 'Unable to update the column'))
     }
   }
 
   async function handleDeleteColumn(column: BoardColumn) {
-    if (!board || !window.confirm(`Xoa column "${column.name}"?`)) return
+    if (!board || !window.confirm(`Delete column "${column.name}"?`)) return
 
     try {
       await deleteColumnMutation.mutateAsync({
@@ -436,7 +452,7 @@ export function ProjectBoardPage() {
         columnId: column.id,
       })
     } catch (error: unknown) {
-      window.alert(getApiErrorMessage(error, 'Khong the xoa column'))
+      window.alert(getApiErrorMessage(error, 'Unable to delete the column'))
     }
   }
 
@@ -459,16 +475,16 @@ export function ProjectBoardPage() {
       })
     } catch (error: unknown) {
       setLocalColumns(previous)
-      window.alert(getApiErrorMessage(error, 'Khong the sap xep column'))
+      window.alert(getApiErrorMessage(error, 'Unable to reorder columns'))
     }
   }
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <select
+    <div className="min-w-0 max-w-full space-y-6">
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="order-2 ml-auto flex min-w-0 flex-wrap items-center gap-2">
+            {boards.length > 1 && <select
               value={board.board.id}
               onChange={(event) => setSelectedBoardId(event.target.value)}
               aria-label="Select board"
@@ -479,53 +495,36 @@ export function ProjectBoardPage() {
                   {item.name}
                 </option>
               ))}
-            </select>
+            </select>}
 
+            {canAssign && <button type="button" onClick={() => setSuggestionTaskId('')} className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-teal-200 bg-teal-50 px-3 text-sm font-semibold text-teal-800 transition hover:border-teal-300 hover:bg-teal-100 focus-visible:outline-2 focus-visible:outline-teal-600"><Sparkles size={16} />Suggest assignees</button>}
             {canManage && (
               <>
-                <HeaderIconButton label="Create board" onClick={() => void handleCreateBoard()}>
-                  <Plus size={17} />
-                </HeaderIconButton>
-                <HeaderIconButton label="Rename board" onClick={() => void handleRenameBoard()}>
-                  <Pencil size={16} />
-                </HeaderIconButton>
-                <HeaderIconButton
-                  label="Delete board"
-                  danger
-                  disabled={boards.length <= 1}
-                  onClick={() => void handleDeleteBoard()}
-                >
-                  <Trash2 size={16} />
-                </HeaderIconButton>
                 <button
                   type="button"
                   onClick={() => void handleCreateColumn()}
-                  className="ml-1 inline-flex items-center gap-2 rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
+                  className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-slate-900 focus-visible:outline-offset-2"
                 >
                   <Plus size={16} />
-                  Column
+                  Add column
                 </button>
               </>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="text-sm text-slate-500">
-              {board.project.name} · {board.project.projectKey}
-            </div>
-
             <div className="relative" ref={filterPanelRef}>
               <button
                 type="button"
                 onClick={() => setOpenFilterPanel((prev) => !prev)}
-                className={`inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition ${
+                className={`inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition ${
                   openFilterPanel || activeFilterCount > 0
                     ? 'border-blue-200 bg-blue-50 text-blue-700'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 <Filter size={16} />
-                Lọc
+                Filter
                 {activeFilterCount > 0 && (
                   <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">
                     {activeFilterCount}
@@ -542,6 +541,11 @@ export function ProjectBoardPage() {
                 onClose={() => setOpenFilterPanel(false)}
               />
             </div>
+            {canManage && <ActionsMenu label="Board options" triggerText="Board options" align="left" actions={[
+                  { label: 'Create board', onClick: () => void handleCreateBoard() },
+                  { label: 'Rename board', onClick: () => void handleRenameBoard() },
+                  { label: 'Delete board', danger: true, disabled: boards.length <= 1, onClick: () => void handleDeleteBoard() },
+                ]} />}
           </div>
         </div>
       </div>
@@ -552,7 +556,7 @@ export function ProjectBoardPage() {
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div className="flex min-w-full gap-4 overflow-x-auto pb-4">
+        <div className="grid min-h-[260px] w-full min-w-0 max-w-full gap-4 overflow-x-auto pb-4" style={{ gridTemplateColumns: `repeat(${Math.max(filteredColumns.length, 1)}, minmax(260px, 1fr))` }}>
           {filteredColumns.map((column, index) => (
             <BoardColumnComponent
               key={column.id}
@@ -563,6 +567,7 @@ export function ProjectBoardPage() {
               canManage={canManage}
               canMoveLeft={index > 0}
               canMoveRight={index < filteredColumns.length - 1}
+              onSuggest={canAssign ? (task) => setSuggestionTaskId(task.id) : undefined}
               onQuickCreateTask={handleQuickCreateTask}
               onOpenTask={handleOpenTask}
               onEdit={(item) => void handleEditColumn(item)}
@@ -586,6 +591,7 @@ export function ProjectBoardPage() {
         </DragOverlay>
       </DndContext>
 
+      {suggestionTaskId !== null && <AssignmentDialog projectId={projectId} tasks={localColumns.flatMap((column) => column.tasks)} initialTaskId={suggestionTaskId || undefined} onClose={() => setSuggestionTaskId(null)} />}
       <TaskDetailModal
         open={!!selectedTaskId}
         projectId={projectId}
@@ -595,37 +601,6 @@ export function ProjectBoardPage() {
         onChangeStatus={handleChangeTaskStatus}
       />
     </div>
-  )
-}
-
-function HeaderIconButton({
-  label,
-  disabled,
-  danger = false,
-  onClick,
-  children,
-}: {
-  label: string
-  disabled?: boolean
-  danger?: boolean
-  onClick: () => void
-  children: ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className={`grid h-9 w-9 place-items-center rounded-md border transition disabled:cursor-not-allowed disabled:opacity-40 ${
-        danger
-          ? 'border-slate-200 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600'
-          : 'border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-      }`}
-    >
-      {children}
-    </button>
   )
 }
 

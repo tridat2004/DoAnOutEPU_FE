@@ -1,22 +1,28 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { profileApi, profileError } from '../../profile/profile.api'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import {
-  useDeleteProjectMember,
   useProjectDetail,
+  useDeleteProjectMember,
   useProjectMembers,
 } from '../hooks/use-projects'
+import { ActionsMenu } from '../../../components/common/actions-menu'
 import { AddMemberModal } from '../components/add-member-modal'
 
 export function ProjectMembersPage() {
   const { projectId = '' } = useParams()
   const [openAddModal, setOpenAddModal] = useState(false)
 
-  const { data: projectData } = useProjectDetail(projectId)
   const { data: membersData, isLoading, isError } = useProjectMembers(projectId)
   const deleteMemberMutation = useDeleteProjectMember(projectId)
 
-  const project = projectData?.data
   const members = membersData?.data || []
+  const project = useProjectDetail(projectId)
+  const canManage = project.data?.data.myPermissions?.includes('project.manage_members') ?? false
+  const client = useQueryClient()
+  const invites = useQuery({ queryKey: ['project-invitations', projectId], queryFn: () => profileApi.pending(projectId), enabled: canManage })
+  const revoke = useMutation({ mutationFn: (id: string) => profileApi.revoke(projectId, id), onSuccess: () => { void client.invalidateQueries({ queryKey: ['project-invitations', projectId] }) } })
 
   async function handleDelete(memberId: string) {
     const confirmed = window.confirm('Are you sure you want to remove this member?')
@@ -31,38 +37,11 @@ export function ProjectMembersPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-3xl bg-gradient-to-r from-slate-900 to-slate-700 p-6 text-white shadow-sm">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-sm uppercase tracking-[0.2em] text-slate-300">
-              Project members
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold">
-              {project?.name || 'Project'}
-            </h1>
-            <p className="mt-2 text-sm text-slate-300">
-              Manage project members and roles in this project.
-            </p>
-          </div>
-
-          <div className="flex gap-3">
-            <Link
-              to={`/projects/${projectId}`}
-              className="rounded-2xl border border-white/20 px-4 py-3 text-sm font-semibold text-white"
-            >
-              Back
-            </Link>
-            <button
-              onClick={() => setOpenAddModal(true)}
-              className="rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-slate-900"
-            >
-              + Add member
-            </button>
-          </div>
+      <section className="rounded-xl border border-slate-200 bg-white">
+        <div className="flex items-center justify-between gap-4 p-4">
+          <h2 className="text-sm font-semibold text-slate-900">Members <span className="ml-1 font-normal text-slate-500">{members.length}</span></h2>
+          {canManage && <button onClick={() => setOpenAddModal(true)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">+ Add member</button>}
         </div>
-      </section>
-
-      <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         {isLoading && <p className="text-slate-500">Loading members...</p>}
 
         {!isLoading && isError && (
@@ -76,13 +55,12 @@ export function ProjectMembersPage() {
         )}
 
         {!isLoading && !isError && members.length > 0 && (
-          <div className="overflow-hidden rounded-3xl border border-slate-100">
+          <div className="">
             <div className="hidden grid-cols-12 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-600 md:grid">
               <div className="col-span-4">Member</div>
-              <div className="col-span-3">Email</div>
               <div className="col-span-2">Role</div>
-              <div className="col-span-2">Joined at</div>
-              <div className="col-span-1 text-right">Action</div>
+              <div className="col-span-5">Skills</div>
+              <div className="col-span-1 text-right"><span className="sr-only">Actions</span></div>
             </div>
 
             <div className="divide-y divide-slate-100">
@@ -91,13 +69,12 @@ export function ProjectMembersPage() {
                   key={member.id}
                   className="grid grid-cols-1 gap-3 px-4 py-4 md:grid-cols-12 md:items-center"
                 >
-                  <div className="md:col-span-4">
-                    <p className="font-medium text-slate-900">{member.user.fullName}</p>
-                    <p className="text-sm text-slate-500">@{member.user.username}</p>
-                  </div>
-
-                  <div className="text-sm text-slate-600 md:col-span-3">
-                    {member.user.email}
+                  <div className="flex items-center gap-3 md:col-span-4">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-600 text-xs font-semibold text-white">{member.user.fullName.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900">{member.user.fullName}</p>
+                      <p className="truncate text-xs text-slate-500">{member.user.email}</p>
+                    </div>
                   </div>
 
                   <div className="md:col-span-2">
@@ -106,17 +83,12 @@ export function ProjectMembersPage() {
                     </span>
                   </div>
 
-                  <div className="text-sm text-slate-500 md:col-span-2">
-                    {new Date(member.joinedAt).toLocaleDateString()}
+                  <div className="flex flex-wrap gap-1 text-xs text-slate-500 md:col-span-5">
+                    {member.user.skills?.length ? member.user.skills.map(skill => <span key={skill.id} className="rounded bg-blue-50 px-2 py-1 text-[11px] text-blue-700">{skill.skillName} {skill.level}</span>) : <span>No skills added</span>}
                   </div>
 
-                  <div className="md:col-span-1 md:text-right">
-                    <button
-                      onClick={() => handleDelete(member.id)}
-                      className="rounded-xl border border-red-200 px-3 py-2 text-xs font-medium text-red-600"
-                    >
-                      Remove
-                    </button>
+                  <div className="flex justify-end md:col-span-1">
+                    {canManage && <ActionsMenu label={`Actions for ${member.user.fullName}`} actions={[{ label: 'Remove member', danger: true, disabled: deleteMemberMutation.isPending, onClick: () => void handleDelete(member.id) }]} />}
                   </div>
                 </div>
               ))}
@@ -125,6 +97,10 @@ export function ProjectMembersPage() {
         )}
       </section>
 
+      {canManage && <section className="rounded-xl border border-slate-200 bg-white p-4"><h2 className="mb-3 text-sm font-semibold">Pending invitations</h2>
+        {invites.isPending ? <p className="text-xs text-slate-500">Loading invitations...</p> : invites.isError ? <p role="alert" className="text-xs text-red-600">Unable to load invitations.</p> : !invites.data?.length ? <p className="text-xs text-slate-500">No pending invitations.</p> : <div className="divide-y divide-slate-100">{invites.data.map(invite => <div key={invite.id} className="flex flex-wrap items-center gap-3 py-3"><div className="min-w-0 flex-1"><p className="break-all text-sm">{invite.email}</p><p className="text-xs text-slate-500">{invite.role} / Expires {new Date(invite.expiresAt).toLocaleDateString('en-GB')}</p></div><button type="button" disabled={revoke.isPending} onClick={() => { if (window.confirm('Revoke this invitation?')) revoke.mutate(invite.id) }} className="rounded-lg px-3 py-2 text-xs text-red-600 hover:bg-red-50">Revoke</button></div>)}</div>}
+        {revoke.isError && <p role="alert" className="text-xs text-red-600">{profileError(revoke.error)}</p>}
+      </section>}
       <AddMemberModal
         projectId={projectId}
         open={openAddModal}

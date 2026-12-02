@@ -45,24 +45,23 @@ export function ProjectTabs() {
     : tabs
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-3 shadow-sm">
-      <div className="flex flex-wrap gap-2">
+    <section className="rounded-xl border border-slate-200 bg-white p-1">
+      <div className="flex flex-wrap gap-1">
         {visibleTabs.map((tab) => {
-          const Icon = tab.icon
 
           return (
             <NavLink
               key={tab.path}
               to={`/projects/${projectId}/${tab.path}`}
               className={({ isActive }) =>
-                `inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-medium transition ${
+                `inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${
                   isActive
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    ? 'bg-blue-50 text-blue-700'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`
               }
             >
-              <Icon size={16} />
+              <tab.icon size={16} aria-hidden="true" />
               <span>{tab.label}</span>
             </NavLink>
           )

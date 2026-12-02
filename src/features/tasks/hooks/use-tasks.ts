@@ -1,3 +1,4 @@
+import { confirmCapacity } from '../../capacity/capacity.api'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import {
     createTaskApi,
@@ -32,6 +33,8 @@ function invalidateProjectTaskQueries(queryClient: QueryClient, projectId: strin
     void queryClient.invalidateQueries({ queryKey: ['board', projectId] })
     void queryClient.invalidateQueries({ queryKey: ['timeline', projectId] })
     void queryClient.invalidateQueries({ queryKey: ['dashboard', projectId] })
+            void queryClient.invalidateQueries({ queryKey: ['capacity-summary'] })
+            void queryClient.invalidateQueries({ queryKey: ['member-suggestions'] })
     void queryClient.invalidateQueries({ queryKey: ['activity'] })
     void queryClient.invalidateQueries({ queryKey: ['project-activity', projectId] })
 }
@@ -59,7 +62,7 @@ export function useCreateTask(projectId: string) {
     const queryClient = useQueryClient()
 
     return useMutation({
-        mutationFn: (payload: CreateTaskPayload) => createTaskApi(projectId, payload),
+        mutationFn: (payload: CreateTaskPayload) => confirmCapacity(allowOverload => createTaskApi(projectId, {...payload,allowOverload})),
         onSuccess: () => {
             invalidateProjectTaskQueries(queryClient, projectId)
         },
@@ -70,7 +73,7 @@ export function useUpdateTask(projectId: string, taskId: string) {
     const queryClient = useQueryClient()
 
     return useMutation({
-        mutationFn: (payload: UpdateTaskPayload) => updateTaskApi(projectId, taskId, payload),
+        mutationFn: (payload: UpdateTaskPayload) => confirmCapacity(allowOverload => updateTaskApi(projectId, taskId, {...payload,allowOverload})),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['tasks', projectId] })
             queryClient.invalidateQueries({ queryKey: ['task-detail', projectId, taskId] })
@@ -78,6 +81,8 @@ export function useUpdateTask(projectId: string, taskId: string) {
             queryClient.invalidateQueries({ queryKey: ['board', projectId] })
             queryClient.invalidateQueries({ queryKey: ['timeline', projectId] })
             queryClient.invalidateQueries({ queryKey: ['dashboard', projectId] })
+            void queryClient.invalidateQueries({ queryKey: ['capacity-summary'] })
+            void queryClient.invalidateQueries({ queryKey: ['member-suggestions'] })
         },
     })
 }
@@ -129,6 +134,8 @@ export function useCreateTaskComment(projectId: string, taskId: string) {
             queryClient.invalidateQueries({ queryKey: ['task-comments', projectId, taskId] })
             queryClient.invalidateQueries({ queryKey: ['task-histories', projectId, taskId] })
             queryClient.invalidateQueries({ queryKey: ['dashboard', projectId] })
+            void queryClient.invalidateQueries({ queryKey: ['capacity-summary'] })
+            void queryClient.invalidateQueries({ queryKey: ['member-suggestions'] })
             queryClient.invalidateQueries({ queryKey: ['activity'] })
             queryClient.invalidateQueries({ queryKey: ['project-activity', projectId] })
             queryClient.invalidateQueries({ queryKey: ['notifications'] })

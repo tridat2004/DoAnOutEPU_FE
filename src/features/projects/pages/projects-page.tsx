@@ -36,7 +36,7 @@ export function ProjectsPage() {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="text-4xl font-semibold tracking-tight text-slate-900">
-                Trello Workspace
+                TaskPilot Workspace
               </h1>
             </div>
 
@@ -74,7 +74,6 @@ export function ProjectsPage() {
               className="flex h-[160px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-center transition hover:bg-slate-100"
             >
               <span className="text-lg font-medium text-slate-700">Create new board</span>
-              <span className="mt-2 text-sm text-slate-500">7 remaining</span>
             </button>
           )}
         </div>
@@ -137,7 +136,6 @@ export function ProjectsPage() {
               className="flex h-[160px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-center transition hover:bg-slate-100"
             >
               <span className="text-lg font-medium text-slate-700">Create new board</span>
-              <span className="mt-2 text-sm text-slate-500">7 remaining</span>
             </button>
           </div>
         )}

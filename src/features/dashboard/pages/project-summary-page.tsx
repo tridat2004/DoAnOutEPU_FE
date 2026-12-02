@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Clock3, ListTodo } from 'lucide-react'
+import { CapacitySummary } from '../../capacity/capacity-panel'
 import { useParams } from 'react-router-dom'
 import {
   useAiProjectRiskSummary,
@@ -10,8 +10,8 @@ export function ProjectSummaryPage() {
   const { projectId = '' } = useParams()
 
   const { data: dashboardData, isLoading, isError } = useProjectDashboard(projectId)
-  const { data: aiSummaryData } = useAiProjectSummary(projectId)
-  const { data: aiRiskData } = useAiProjectRiskSummary(projectId)
+  const { data: aiSummaryData, refetch: generateSummary, isFetching: generatingSummary, isError: summaryError } = useAiProjectSummary(projectId, false)
+  const { data: aiRiskData, refetch: generateRisk, isFetching: generatingRisk, isError: riskError } = useAiProjectRiskSummary(projectId, false)
 
   const dashboard = dashboardData?.data
   const aiSummary = aiSummaryData?.data
@@ -20,14 +20,14 @@ export function ProjectSummaryPage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="h-36 animate-pulse rounded-3xl bg-slate-100" />
+            <div key={index} className="h-36 animate-pulse rounded-xl bg-slate-100" />
           ))}
         </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="h-80 animate-pulse rounded-3xl bg-slate-100" />
-          <div className="h-80 animate-pulse rounded-3xl bg-slate-100" />
+          <div className="h-80 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-80 animate-pulse rounded-xl bg-slate-100" />
         </div>
       </div>
     )
@@ -35,7 +35,7 @@ export function ProjectSummaryPage() {
 
   if (isError || !dashboard) {
     return (
-      <div className="rounded-3xl bg-red-50 p-6 text-red-600 shadow-sm">
+      <div className="rounded-xl bg-red-50 p-6 text-red-600 shadow-sm">
         Unable to load the project dashboard.
       </div>
     )
@@ -43,42 +43,40 @@ export function ProjectSummaryPage() {
 
   return (
     <div className="space-y-6">
-      <section className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Total Tasks"
+          title="Total tasks"
           value={String(dashboard.taskSummary.totalTasks)}
-          subtitle="Total tasks in project"
-          icon={<ListTodo size={18} />}
         />
         <StatCard
-          title="In Progress"
+          title="In progress"
           value={String(
             dashboard.taskSummary.byStatus.find((item) => item.code === 'in_progress')
               ?.count || 0,
           )}
-          subtitle="Tasks in progress"
-          icon={<Clock3 size={18} />}
         />
         <StatCard
           title="Done"
           value={String(
             dashboard.taskSummary.byStatus.find((item) => item.code === 'done')?.count || 0,
           )}
-          subtitle="Completed tasks"
-          icon={<CheckCircle2 size={18} />}
         />
         <StatCard
           title="Overdue"
+          danger
           value={String(dashboard.dueSummary.overdueTasks)}
-          subtitle="Overdue tasks"
-          icon={<AlertTriangle size={18} />}
         />
       </section>
 
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-6">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-semibold text-slate-900">AI Project Summary</h2>
+      <CapacitySummary projectId={projectId} />
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="contents">
+          <div className="order-1 rounded-xl border border-slate-200 bg-white p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold text-slate-900">AI project summary</h2>
+              <button onClick={() => void generateSummary()} disabled={generatingSummary} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold disabled:opacity-50">{generatingSummary ? 'Generating...' : 'Generate'}</button>
+            </div>
+            {summaryError && <p role="alert" className="mt-3 text-sm text-red-600">Unable to generate the summary. Please try again.</p>}
 
             {aiSummary ? (
               <div className="mt-4 space-y-4">
@@ -89,7 +87,7 @@ export function ProjectSummaryPage() {
                 </p>
 
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Top risks</h3>
+                  <h3 className="text-base font-semibold text-slate-900">Top risks</h3>
                   <ul className="mt-3 space-y-2">
                     {aiSummary.topRisks.map((risk, index) => (
                       <li
@@ -103,7 +101,7 @@ export function ProjectSummaryPage() {
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">
+                  <h3 className="text-base font-semibold text-slate-900">
                     Recommended actions
                   </h3>
                   <ul className="mt-3 space-y-2">
@@ -119,31 +117,25 @@ export function ProjectSummaryPage() {
                 </div>
               </div>
             ) : (
-              <p className="mt-4 text-sm text-slate-500">No AI summary data yet.</p>
+              <p className="mt-4 text-sm text-slate-500">No summary yet. Generate one to see progress and next steps.</p>
             )}
           </div>
 
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-semibold text-slate-900">Workload Summary</h2>
+          <div className="order-3 rounded-xl border border-slate-200 bg-white p-4">
+            <h2 className="text-base font-semibold text-slate-900">Workload</h2>
 
             <div className="mt-5 space-y-3">
               {dashboard.workloadSummary.map((item) => (
                 <div
                   key={item.memberId}
-                  className="rounded-2xl border border-slate-100 bg-slate-50 p-4"
+                  className="py-1"
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="font-medium text-slate-900">{item.user.fullName}</p>
-                      <p className="text-sm text-slate-500">{item.role.name}</p>
-                    </div>
-
-                    <div className="text-right">
-                      <p className="text-sm text-slate-500">Open</p>
-                      <p className="text-lg font-semibold text-slate-900">
-                        {item.workload.openTasks}
-                      </p>
-                    </div>
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <p className="font-medium text-slate-900">{item.user.fullName}</p>
+                    <p className="text-slate-500">{item.workload.openTasks} open</p>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                    <div className="h-full rounded-full bg-blue-600" style={{ width: `${Math.min(100, item.workload.openTasks / Math.max(1, dashboard.taskSummary.totalTasks) * 100)}%` }} />
                   </div>
                 </div>
               ))}
@@ -151,16 +143,20 @@ export function ProjectSummaryPage() {
           </div>
         </div>
 
-        <div className="space-y-6">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-semibold text-slate-900">AI Risk Summary</h2>
+        <div className="contents">
+          <div className="order-2 rounded-xl border border-slate-200 bg-white p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold text-slate-900">AI risk summary</h2>
+              <button onClick={() => void generateRisk()} disabled={generatingRisk} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold disabled:opacity-50">{generatingRisk ? 'Generating...' : 'Generate'}</button>
+            </div>
+            {riskError && <p role="alert" className="mt-3 text-sm text-red-600">Unable to generate the risk summary. Please try again.</p>}
 
             {aiRisk ? (
               <div className="mt-4 space-y-4">
                 <BadgeTone value={aiRisk.projectRiskLevel} />
 
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">
+                  <h3 className="text-base font-semibold text-slate-900">
                     Tasks needing attention
                   </h3>
                   <div className="mt-3 space-y-3">
@@ -179,7 +175,7 @@ export function ProjectSummaryPage() {
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">
+                  <h3 className="text-base font-semibold text-slate-900">
                     Overloaded members
                   </h3>
                   <div className="mt-3 space-y-2">
@@ -200,12 +196,12 @@ export function ProjectSummaryPage() {
                 </div>
               </div>
             ) : (
-              <p className="mt-4 text-sm text-slate-500">No AI risk summary data yet.</p>
+              <p className="mt-4 text-sm text-slate-500">No risk summary yet. Generate one to see overdue and overloaded work.</p>
             )}
           </div>
 
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-semibold text-slate-900">Recent Activity</h2>
+          <div className="order-4 rounded-xl border border-slate-200 bg-white p-4">
+            <h2 className="text-base font-semibold text-slate-900">Recent activity</h2>
 
             <div className="mt-5 space-y-3">
               {dashboard.recentActivities.length === 0 && (
@@ -215,7 +211,7 @@ export function ProjectSummaryPage() {
               {dashboard.recentActivities.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-2xl border border-slate-100 bg-slate-50 p-4"
+                  className="py-1"
                 >
                   <p className="text-sm font-medium text-slate-900">
                     {item.changedBy.fullName}
@@ -224,7 +220,7 @@ export function ProjectSummaryPage() {
                     Changed <span className="font-medium">{item.fieldName}</span> in{' '}
                     <span className="font-medium">{item.task.taskCode}</span>
                   </p>
-                  <p className="mt-2 text-xs text-slate-500">
+                  <p className="mt-2 text-sm text-slate-500">
                     {new Date(item.createdAt).toLocaleString()}
                   </p>
                 </div>
@@ -240,23 +236,19 @@ export function ProjectSummaryPage() {
 function StatCard({
   title,
   value,
-  subtitle,
-  icon,
+  danger = false,
 }: {
   title: string
   value: string
-  subtitle: string
-  icon: React.ReactNode
+  danger?: boolean
 }) {
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-slate-500">{title}</p>
-        <div className="rounded-xl bg-slate-100 p-2 text-slate-700">{icon}</div>
       </div>
 
-      <p className="mt-4 text-3xl font-semibold text-slate-900">{value}</p>
-      <p className="mt-2 text-sm text-slate-500">{subtitle}</p>
+      <p className={`mt-2 text-2xl font-semibold ${danger ? 'text-red-600' : 'text-slate-900'}`}>{value}</p>
     </div>
   )
 }
@@ -270,8 +262,8 @@ function BadgeTone({ value }: { value: 'good' | 'medium' | 'at_risk' }) {
         : 'bg-red-50 text-red-700'
 
   return (
-    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${styles}`}>
-      {value}
+    <span className={`inline-flex rounded-full px-3 py-1 text-sm font-semibold ${styles}`}>
+      {value.replace('_', ' ')}
     </span>
   )
 }

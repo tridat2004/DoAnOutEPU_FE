@@ -13,18 +13,18 @@ export function useProjectDashboard(projectId?: string) {
   })
 }
 
-export function useAiProjectSummary(projectId?: string) {
+export function useAiProjectSummary(projectId?: string, enabled = true) {
   return useQuery({
     queryKey: ['ai-project-summary', projectId],
     queryFn: () => getAiProjectSummaryApi(projectId!),
-    enabled: !!projectId,
+    enabled: !!projectId && enabled,
   })
 }
 
-export function useAiProjectRiskSummary(projectId?: string) {
+export function useAiProjectRiskSummary(projectId?: string, enabled = true) {
   return useQuery({
     queryKey: ['ai-project-risk-summary', projectId],
     queryFn: () => getAiProjectRiskSummaryApi(projectId!),
-    enabled: !!projectId,
+    enabled: !!projectId && enabled,
   })
 }

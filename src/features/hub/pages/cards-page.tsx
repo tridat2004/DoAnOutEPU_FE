@@ -103,7 +103,7 @@ export function CardsPage() {
                 <div className="h-8 w-8 rounded bg-blue-600" />
                 <div>
                   <p className="font-medium text-slate-800">{card.boardName}</p>
-                  <p className="text-xs text-slate-500">Trello Workspace</p>
+                  <p className="text-xs text-slate-500">TaskPilot Workspace</p>
                 </div>
               </div>
             </div>

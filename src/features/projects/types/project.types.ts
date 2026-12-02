@@ -86,6 +86,7 @@ export interface ProjectMemberRole{
 }
 
 export interface ProjectMemberUser{
+    skills?: { id: string; skillName: string; level: number }[]
     id: string
     email: string
     username : string

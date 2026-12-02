@@ -1,3 +1,4 @@
+import { AcceptInvitationPage } from '../features/profile/accept-invitation-page'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { LoginPage } from '../features/auth/pages/login-page'
 import { ProtectedRoute } from '../components/common/protected-route'
@@ -14,19 +15,16 @@ import { TaskDetailPage } from '../features/tasks/pages/task-detail-page'
 import { TaskTrashPage } from '../features/tasks/pages/task-trash-page'
 import { ProjectTrashPage } from '../features/projects/pages/project-trash-page'
 
-import { HubHomeOnboardingPage } from '../features/hub/pages/hub-home-onboarding-page'
 import { WorkspaceBoardsPage } from '../features/hub/pages/workspace-boards-page'
 import { WorkspaceMembersPage } from '../features/hub/pages/workspace-members-page'
-import { WorkspaceSettingsPage } from '../features/hub/pages/workspace-settings-page'
 import { ProfileDisplayPage } from '../features/hub/pages/profile-display-page'
 import { ActivityPage } from '../features/hub/pages/activity-page'
-import { CardsPage } from '../features/hub/pages/cards-page'
-import { LabsPage } from '../features/hub/pages/labs-page'
 
 export function AppRouter() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/hub/home" replace />} />
+      <Route path="/invite" element={<AcceptInvitationPage />} />
+      <Route path="/" element={<Navigate to="/hub/workspace-boards" replace />} />
 
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<LoginPage />} />
@@ -34,14 +32,14 @@ export function AppRouter() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
-          <Route path="/hub/home" element={<HubHomeOnboardingPage />} />
+          <Route path="/hub/home" element={<Navigate to="/hub/workspace-boards" replace />} />
           <Route path="/hub/workspace-boards" element={<WorkspaceBoardsPage />} />
           <Route path="/hub/members" element={<WorkspaceMembersPage />} />
-          <Route path="/hub/workspace-settings" element={<WorkspaceSettingsPage />} />
+          <Route path="/hub/workspace-settings" element={<Navigate to="/hub/profile-display" replace />} />
           <Route path="/hub/profile-display" element={<ProfileDisplayPage />} />
           <Route path="/hub/activity" element={<ActivityPage />} />
-          <Route path="/hub/cards" element={<CardsPage />} />
-          <Route path="/hub/labs" element={<LabsPage />} />
+          <Route path="/hub/cards" element={<Navigate to="/hub/profile-display" replace />} />
+          <Route path="/hub/labs" element={<Navigate to="/hub/profile-display" replace />} />
           <Route path="/admin/projects/trash" element={<ProjectTrashPage />} />
 
           <Route path="/projects/:projectId" element={<ProjectShellPage />}>
@@ -57,7 +55,7 @@ export function AppRouter() {
         </Route>
       </Route>
 
-      <Route path="*" element={<Navigate to="/hub/home" replace />} />
+      <Route path="*" element={<Navigate to="/hub/workspace-boards" replace />} />
     </Routes>
   )
 }

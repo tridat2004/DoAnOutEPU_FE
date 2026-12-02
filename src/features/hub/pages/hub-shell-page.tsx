@@ -56,7 +56,7 @@ export function HubShellPage() {
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 text-sm font-bold text-white">
                 T
               </div>
-              <span className="font-medium text-slate-800">Trello Workspace</span>
+              <span className="font-medium text-slate-800">TaskPilot Workspace</span>
             </div>
 
             <nav className="mt-5 space-y-1">

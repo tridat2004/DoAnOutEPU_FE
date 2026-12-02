@@ -42,6 +42,8 @@ export interface TaskItem {
   taskCode: string
   title: string
   description?: string | null
+  startDate?: string | null
+  remainingHours?: number | null
   dueDate?: string | null
   estimatedHours?: number | null
   position: number
@@ -61,12 +63,15 @@ export type TaskListResponse = ApiResponse<TaskItem[]> & {
 export type TaskDetailResponse = ApiResponse<TaskItem>
 
 export type UpdateTaskPayload = {
+  allowOverload?: boolean
   title?: string
   description?: string
   taskTypeId?: string
   priorityId?: string
   assigneeUserId?: string | null
   parentTaskId?: string | null
+  startDate?: string | null
+  remainingHours?: number | null
   dueDate?: string | null
   estimatedHours?: number | null
 }
@@ -91,6 +96,8 @@ export type TaskSummaryItem = {
   taskCode: string
   title: string
   description?: string | null
+  startDate?: string | null
+  remainingHours?: number | null
   dueDate?: string | null
   estimatedHours?: number | null
   status?: {
@@ -118,6 +125,7 @@ export type TaskSummaryItem = {
 }
 
 export type CreateTaskPayload = {
+  allowOverload?: boolean
   title: string
   statusId: string
   description?: string
@@ -125,6 +133,8 @@ export type CreateTaskPayload = {
   priorityId?: string
   assigneeUserId?: string
   parentTaskId?: string
+  startDate?: string | null
+  remainingHours?: number | null
   dueDate?: string
   estimatedHours?: number
 }
@@ -138,7 +148,9 @@ export type CreateTaskResponse = {
     taskCode: string
     title: string
     description?: string | null
-    dueDate?: string | null
+    startDate?: string | null
+  remainingHours?: number | null
+  dueDate?: string | null
     estimatedHours?: number | null
     project: {
       id: string

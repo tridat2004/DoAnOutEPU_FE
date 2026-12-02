@@ -1,14 +1,10 @@
 import { Lock } from 'lucide-react'
-import { useProjects } from '../../projects/hooks/use-projects'
 
 export function WorkspaceSettingsPage() {
-  const { data } = useProjects({ page: 1, limit: 100 })
-  const boardCount = data?.meta?.total || data?.data?.length || 0
-
   return (
     <div className="space-y-8">
       <section>
-        <h1 className="text-5xl font-semibold tracking-tight text-slate-900">
+        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
           Workspace Settings
         </h1>
 
@@ -19,7 +15,7 @@ export function WorkspaceSettingsPage() {
 
           <div>
             <h2 className="text-3xl font-semibold text-slate-900">
-              Trello Workspace
+              TaskPilot Workspace
             </h2>
             <div className="mt-2 flex items-center gap-2 text-sm text-slate-500">
               <Lock size={14} />
@@ -38,43 +34,10 @@ export function WorkspaceSettingsPage() {
 
         <SettingBlock
           title="Linking Workspace with Slack"
-          description="Link Slack and Trello workspaces together to collaborate on projects from Slack."
+          description="Link Slack and TaskPilot workspaces together to collaborate on projects from Slack."
           action="Add to Slack"
         />
 
-        <div className="rounded-2xl bg-[#f3ebff] p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-lg font-semibold text-slate-900">
-                Upgrade to Premium for more settings
-              </p>
-            </div>
-            <button className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
-              Upgrade
-            </button>
-          </div>
-
-          <div className="mt-6 space-y-6">
-            <SettingBlock
-              title="Workspace Member Restrictions"
-              description="Anyone can be added to this workspace."
-              action="Change"
-              muted
-            />
-            <SettingBlock
-              title="Board Creation Policy"
-              description={`Currently ${boardCount} boards in workspace. Board creation permissions will be unlocked with upgrade.`}
-              action="Change"
-              muted
-            />
-            <SettingBlock
-              title="Board Deletion Policy"
-              description="This limit is read-only in your current plan."
-              action="Change"
-              muted
-            />
-          </div>
-        </div>
       </section>
     </div>
   )

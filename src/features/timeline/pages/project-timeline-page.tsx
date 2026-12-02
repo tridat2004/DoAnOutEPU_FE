@@ -250,7 +250,7 @@ export function ProjectTimelinePage() {
   if (isError || !timeline) {
     return (
       <div className="rounded-3xl bg-red-50 p-6 text-red-600 shadow-sm">
-        Không tải được timeline.
+        Unable to load the timeline.
       </div>
     )
   }
@@ -330,56 +330,23 @@ export function ProjectTimelinePage() {
   }
 
   const totalTimelineWidth = days.length * dayWidth
+  const bodyHeight = `max(${visibleItems.length * 56}px, ${isExpanded ? "calc(100dvh - 234px)" : "480px"})`
 
   return (
     <div
-      className={`bg-slate-100 ${
+      className={`min-w-0 ${
         isExpanded
           ? 'fixed inset-0 z-[9999] h-[100dvh] w-full overflow-hidden p-0'
           : 'space-y-6'
       }`}
     >
       <div
-        className={`overflow-hidden border border-slate-200 bg-white shadow-sm ${
-          isExpanded ? 'h-full rounded-none border-0' : 'rounded-3xl'
+        className={`flex flex-col overflow-hidden border border-slate-200 bg-white shadow-sm ${
+          isExpanded ? 'h-full rounded-none border-0' : 'rounded-2xl'
         }`}
       >
-        {/* Header */}
-        <div className="border-b border-slate-200 bg-white px-5 py-4">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-                  {timeline.project.projectKey}
-                </span>
-
-                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                  Active workspace
-                </span>
-              </div>
-
-              <h2 className="text-2xl font-bold tracking-tight text-slate-950">
-                Timeline
-              </h2>
-
-              <p className="mt-1 text-sm text-slate-500">
-                {timeline.project.name} | {timeline.project.projectKey}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={toggleExpanded}
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
-            >
-              {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-              {isExpanded ? 'Thu nhỏ' : 'Phóng to'}
-            </button>
-          </div>
-        </div>
-
         {/* Toolbar */}
-        <div className="border-b border-slate-200 bg-white px-5 py-3">
+        <div className="shrink-0 border-b border-slate-200 bg-white px-5 py-3">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative">
@@ -407,7 +374,7 @@ export function ProjectTimelinePage() {
                   onChange={(event) =>
                     setSelectedAssigneeId(event.target.value)
                   }
-                  className="h-10 min-w-[170px] rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
+                  className="filter-select h-10 min-w-[170px] rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
                 >
                   <option value="">All assignees</option>
 
@@ -428,7 +395,7 @@ export function ProjectTimelinePage() {
                 <select
                   value={selectedStatusId}
                   onChange={(event) => setSelectedStatusId(event.target.value)}
-                  className="h-10 min-w-[170px] rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
+                  className="filter-select h-10 min-w-[170px] rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
                 >
                   <option value="">All statuses</option>
 
@@ -490,7 +457,8 @@ export function ProjectTimelinePage() {
                 type="button"
                 onClick={toggleExpanded}
                 className="ml-1 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                title={isExpanded ? 'Thu nhỏ' : 'Phóng to'}
+                title={isExpanded ? 'Collapse' : 'Expand'}
+                aria-label={isExpanded ? 'Collapse timeline' : 'Expand timeline'}
               >
                 {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
               </button>
@@ -500,9 +468,9 @@ export function ProjectTimelinePage() {
 
         {/* Timeline */}
         <div
-          className="overflow-auto bg-white"
+          className={`overflow-auto bg-white ${isExpanded ? 'min-h-0 flex-1' : ''}`}
           style={{
-            height: isExpanded ? 'calc(100dvh - 154px)' : '660px',
+            height: isExpanded ? undefined : 'clamp(360px, calc(100dvh - 310px), 660px)',
           }}
         >
           <div
@@ -512,7 +480,7 @@ export function ProjectTimelinePage() {
             }}
           >
             {/* Header timeline */}
-            <div className="sticky top-0 z-40 flex border-b border-slate-200 bg-white">
+            <div className="sticky top-0 z-[90] flex border-b border-slate-200 bg-white">
               <div
                 className="sticky left-0 z-[80] border-r border-slate-200 bg-white shadow-[4px_0_8px_rgba(15,23,42,0.04)]"
                 style={{ width: LEFT_WIDTH }}
@@ -585,23 +553,23 @@ export function ProjectTimelinePage() {
             <div
               className="relative"
               style={{
-                minHeight: isExpanded ? 'calc(100dvh - 234px)' : 560,
+                minHeight: bodyHeight,
               }}
             >
               {/* Mask che timeline khi kéo ngang chui vào vùng Work */}
               <div
-                className="pointer-events-none sticky left-0 z-[60] -mb-[9999px] h-[9999px] border-r border-slate-200 bg-white shadow-[4px_0_8px_rgba(15,23,42,0.04)]"
-                style={{ width: LEFT_WIDTH }}
+                className="pointer-events-none sticky left-0 z-[60] border-r border-slate-200 bg-white shadow-[4px_0_8px_rgba(15,23,42,0.04)]"
+                style={{ width: LEFT_WIDTH, height: bodyHeight, marginBottom: `calc(-1 * ${bodyHeight})` }}
               />
 
               {todayIndex >= 0 && (
                 <div
-                  className="pointer-events-none absolute top-0 z-10"
+                  className="pointer-events-none absolute inset-y-0 z-10"
                   style={{
                     left: LEFT_WIDTH + todayIndex * dayWidth + dayWidth / 2,
                   }}
                 >
-                  <div className="h-[9999px] w-[2px] bg-blue-500" />
+                  <div className="h-full w-[2px] bg-blue-500" />
                 </div>
               )}
 
@@ -616,7 +584,7 @@ export function ProjectTimelinePage() {
                     className="flex h-[220px] items-center justify-center text-sm text-slate-500"
                     style={{ width: totalTimelineWidth }}
                   >
-                    Không có task phù hợp để hiển thị trên timeline.
+                    No matching tasks to display on the timeline.
                   </div>
                 </div>
               ) : (
@@ -744,8 +712,8 @@ function TimelineRow({
                 }`}
                 title={
                   isDone
-                    ? 'Task đã DONE nên không thể sửa'
-                    : 'Đổi trạng thái task'
+                    ? 'Completed tasks cannot be edited'
+                    : 'Change task status'
                 }
               >
                 {!item.status && <option value="">No status</option>}
@@ -968,7 +936,7 @@ function formatMonthLabel(date: Date) {
 }
 
 function formatShortWeekday(date: Date) {
-  return date.toLocaleDateString('vi-VN', {
+  return date.toLocaleDateString('en-US', {
     weekday: 'short',
   })
 }

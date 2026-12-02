@@ -11,7 +11,7 @@ export function ProjectShellPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="min-w-0 max-w-full space-y-6">
         <div className="h-44 animate-pulse rounded-3xl bg-slate-100" />
         <div className="h-20 animate-pulse rounded-3xl bg-slate-100" />
         <div className="h-[500px] animate-pulse rounded-3xl bg-slate-100" />
@@ -28,11 +28,13 @@ export function ProjectShellPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <ProjectHeader project={project} />
-      <ProjectTabs />
+    <div className="min-w-0 max-w-full space-y-6">
+      <div className="space-y-4">
+        <ProjectHeader project={project} />
+        <ProjectTabs />
+      </div>
 
-      <div className="min-h-[400px]">
+      <div className="min-h-[400px] min-w-0 max-w-full">
         <Outlet />
       </div>
     </div>
