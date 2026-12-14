@@ -48,3 +48,12 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   .workspace-canvas .border-slate-200 { border-color: ButtonBorder; }
   .workspace-canvas .text-slate-500 { color: CanvasText; }
 }
+
+/* Live agent trace: each new step fades in */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-\[fadeIn_\.3s_ease-out\] { animation: none; }
+}

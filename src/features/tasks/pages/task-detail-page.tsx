@@ -151,7 +151,7 @@ export function TaskDetailPage() {
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 className="text-xl font-semibold text-slate-900">Comments</h2>
 
-            <form onSubmit={handleCommentSubmit} className="mt-5 space-y-3">
+            {project?.myPermissions?.includes('task.comment') && <form onSubmit={handleCommentSubmit} className="mt-5 space-y-3">
               <textarea
                 value={commentContent}
                 onChange={(e) => setCommentContent(e.target.value)}
@@ -169,7 +169,7 @@ export function TaskDetailPage() {
                   {createCommentMutation.isPending ? 'Sending...' : 'Post comment'}
                 </button>
               </div>
-            </form>
+            </form>}
 
             <div className="mt-6 space-y-4">
               {comments.length === 0 && (

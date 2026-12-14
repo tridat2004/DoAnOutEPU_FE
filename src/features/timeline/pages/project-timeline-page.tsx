@@ -85,19 +85,8 @@ export function ProjectTimelinePage() {
     }
   }, [isExpanded])
 
-  const naturalStartDate = useMemo(() => {
-    const validDates = items
-      .map((item) => safeDate(item.startDate))
-      .filter(Boolean) as Date[]
-
-    if (validDates.length === 0) {
-      return startOfWeek(addDays(new Date(), -7))
-    }
-
-    const minTime = Math.min(...validDates.map((date) => date.getTime()))
-
-    return startOfWeek(addDays(new Date(minTime), -3))
-  }, [items])
+  // Anchor the view on the current week so active work is visible on open; Prev/Next reach older or later tasks.
+  const naturalStartDate = useMemo(() => startOfWeek(addDays(new Date(), -7)), [])
 
   const bounds = useMemo(() => {
     const start = addDays(naturalStartDate, offsetDays)
@@ -348,7 +337,7 @@ export function ProjectTimelinePage() {
         {/* Toolbar */}
         <div className="shrink-0 border-b border-slate-200 bg-white px-5 py-3">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3 xl:flex-nowrap">
               <div className="relative">
                 <Search
                   size={16}
@@ -359,7 +348,7 @@ export function ProjectTimelinePage() {
                   value={searchKeyword}
                   onChange={(event) => setSearchKeyword(event.target.value)}
                   placeholder="Search timeline"
-                  className="h-10 w-[240px] rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-blue-500"
+                  className="h-10 w-[200px] rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -374,7 +363,7 @@ export function ProjectTimelinePage() {
                   onChange={(event) =>
                     setSelectedAssigneeId(event.target.value)
                   }
-                  className="filter-select h-10 min-w-[170px] rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
+                  className="filter-select h-10 min-w-[150px] rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
                 >
                   <option value="">All assignees</option>
 
@@ -395,7 +384,7 @@ export function ProjectTimelinePage() {
                 <select
                   value={selectedStatusId}
                   onChange={(event) => setSelectedStatusId(event.target.value)}
-                  className="filter-select h-10 min-w-[170px] rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
+                  className="filter-select h-10 min-w-[150px] rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
                 >
                   <option value="">All statuses</option>
 
@@ -408,7 +397,7 @@ export function ProjectTimelinePage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
               <button
                 type="button"
                 onClick={handlePrevious}

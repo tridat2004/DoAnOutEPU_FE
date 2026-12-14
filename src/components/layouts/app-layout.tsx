@@ -135,7 +135,7 @@ export function AppLayout() {
             <nav className="mt-10 space-y-2">
               <SidebarLink to="/hub/workspace-boards" label="Projects" icon={<ClipboardList size={18} />} collapsed={sidebarCollapsed} />
               <SidebarLink to="/hub/members" label="People" icon={<Users size={18} />} collapsed={sidebarCollapsed} />
-              <SidebarLink to="/hub/activity" label="Activity" icon={<Activity size={18} />} collapsed={sidebarCollapsed} />
+              {user?.systemRole === 'ADMIN' && <SidebarLink to="/hub/activity" label="Activity" icon={<Activity size={18} />} collapsed={sidebarCollapsed} />}
               <SidebarLink to="/hub/profile-display" label="Profile" icon={<Settings size={18} />} collapsed={sidebarCollapsed} />
             </nav>
             {user?.systemRole === 'ADMIN' && (
@@ -211,7 +211,7 @@ export function AppLayout() {
 
                       <div className="border-t border-slate-100 px-2 py-1">
                         <AccountMenuLink to="/hub/profile-display" label="Profile" icon={<User size={16} />} onClick={() => setOpenAccountMenu(false)} />
-                        <AccountMenuLink to="/hub/activity" label="Activity" icon={<Activity size={16} />} onClick={() => setOpenAccountMenu(false)} />
+                        {user?.systemRole === 'ADMIN' && <AccountMenuLink to="/hub/activity" label="Activity" icon={<Activity size={16} />} onClick={() => setOpenAccountMenu(false)} />}
                       </div>
                       <div className="border-t border-slate-100 px-2 py-1">
                         <button

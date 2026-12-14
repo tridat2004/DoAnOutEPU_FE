@@ -10,7 +10,7 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core'
-import { Filter, Plus, Sparkles } from 'lucide-react'
+import { Bot, Filter, Plus, Sparkles } from 'lucide-react'
 import { ActionsMenu } from '../../../components/common/actions-menu'
 
 import { useAuthStore } from '../../auth/store/auth-store'
@@ -32,6 +32,7 @@ import type { BoardColumn, BoardTaskItem } from '../api/board.api'
 import { BoardColumnComponent } from '../components/board-column'
 import { BoardFilterPanel } from '../components/board-filter-panel'
 import { AssignmentDialog } from '../../ai/components/assignment-dialog'
+import { SprintPlanDialog } from '../../ai/components/sprint-plan-dialog'
 import { TaskDetailModal } from '../components/task-detail-modal'
 import {
   defaultBoardFilterState,
@@ -64,7 +65,11 @@ export function ProjectBoardPage() {
     projectData?.data.myPermissions?.includes('board.manage') ?? false
 
   const [suggestionTaskId, setSuggestionTaskId] = useState<string | null>(null)
+  const [planOpen, setPlanOpen] = useState(false)
   const canAssign = projectData?.data.myPermissions?.includes('task.assign') ?? false
+  const canCreateTask = projectData?.data.myPermissions?.includes('task.create') ?? false
+  // Moving a card changes its status, so it needs task.update (also false in archived projects).
+  const canMoveTask = projectData?.data.myPermissions?.includes('task.update') ?? false
   const [activeTask, setActiveTask] = useState<BoardTaskItem | null>(null)
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const [localColumns, setLocalColumns] = useState<BoardColumn[]>([])
@@ -483,7 +488,7 @@ export function ProjectBoardPage() {
     <div className="min-w-0 max-w-full space-y-6">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="order-2 ml-auto flex min-w-0 flex-wrap items-center gap-2">
+          <div className="order-2 ml-auto flex min-w-0 items-center gap-2">
             {boards.length > 1 && <select
               value={board.board.id}
               onChange={(event) => setSelectedBoardId(event.target.value)}
@@ -497,22 +502,25 @@ export function ProjectBoardPage() {
               ))}
             </select>}
 
-            {canAssign && <button type="button" onClick={() => setSuggestionTaskId('')} className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-teal-200 bg-teal-50 px-3 text-sm font-semibold text-teal-800 transition hover:border-teal-300 hover:bg-teal-100 focus-visible:outline-2 focus-visible:outline-teal-600"><Sparkles size={16} />Suggest assignees</button>}
+            {canAssign && <button type="button" onClick={() => setPlanOpen(true)} className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-teal-700 px-3 text-sm font-semibold text-white transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600" aria-label="Plan with AI agent" title="Plan with AI agent"><Bot size={16} /><span className="hidden sm:inline">Plan with AI agent</span></button>}
+            {canAssign && <button type="button" onClick={() => setSuggestionTaskId('')} className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-teal-200 bg-teal-50 px-3 text-sm font-semibold text-teal-800 transition hover:border-teal-300 hover:bg-teal-100 focus-visible:outline-2 focus-visible:outline-teal-600" aria-label="Suggest assignees" title="Suggest assignees"><Sparkles size={16} /><span className="hidden sm:inline">Suggest assignees</span></button>}
             {canManage && (
               <>
                 <button
                   type="button"
                   onClick={() => void handleCreateColumn()}
+                  aria-label="Add column"
+                  title="Add column"
                   className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-slate-900 focus-visible:outline-offset-2"
                 >
                   <Plus size={16} />
-                  Add column
+                  <span className="hidden sm:inline">Add column</span>
                 </button>
               </>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <div className="relative" ref={filterPanelRef}>
               <button
                 type="button"
@@ -551,7 +559,7 @@ export function ProjectBoardPage() {
       </div>
 
       <DndContext
-        sensors={sensors}
+        sensors={canMoveTask ? sensors : []}
         collisionDetection={closestCorners}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
@@ -568,7 +576,7 @@ export function ProjectBoardPage() {
               canMoveLeft={index > 0}
               canMoveRight={index < filteredColumns.length - 1}
               onSuggest={canAssign ? (task) => setSuggestionTaskId(task.id) : undefined}
-              onQuickCreateTask={handleQuickCreateTask}
+              onQuickCreateTask={canCreateTask ? handleQuickCreateTask : undefined}
               onOpenTask={handleOpenTask}
               onEdit={(item) => void handleEditColumn(item)}
               onDelete={(item) => void handleDeleteColumn(item)}
@@ -591,6 +599,7 @@ export function ProjectBoardPage() {
         </DragOverlay>
       </DndContext>
 
+      {planOpen && <SprintPlanDialog projectId={projectId} tasks={localColumns.filter((column) => !['done', 'completed'].includes(column.code.toLowerCase())).flatMap((column) => column.tasks)} onClose={() => setPlanOpen(false)} />}
       {suggestionTaskId !== null && <AssignmentDialog projectId={projectId} tasks={localColumns.flatMap((column) => column.tasks)} initialTaskId={suggestionTaskId || undefined} onClose={() => setSuggestionTaskId(null)} />}
       <TaskDetailModal
         open={!!selectedTaskId}

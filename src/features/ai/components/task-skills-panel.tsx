@@ -12,7 +12,8 @@ export function TaskSkillsPanel({ projectId, taskId }: { projectId: string; task
   const detail = useTaskDetail(projectId, taskId)
   const permissions = project.data?.data.myPermissions ?? []
   const canRead = ['task.view', 'task.assign', 'task.update'].some(p => permissions.includes(p))
-  const canEdit = permissions.includes('task.update')
+  // Requirements drive AI assignee matching, so editing them is part of task.assign.
+  const canEdit = permissions.includes('task.assign')
   const state = useQuery({
     queryKey: ['task-skills', projectId, taskId, detail.data?.data.updatedAt],
     queryFn: () => taskSkillsApi.get(projectId, taskId), enabled: canRead, retry: false,
@@ -58,7 +59,7 @@ function Requirements({ state, projectId, taskId, canEdit }: { state: TaskSkills
       {review && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800">AI suggestions are not saved yet. Review and confirm.{skills.length === 0 && ' No matching catalog skills were found; choose manually.'}</p>}
       <SkillPicker comfortable value={skills} onChange={value => { setSkills(value); setEdited(true) }} max={20} disabled={busy} allowCreate={false} />
       <button type="button" disabled={busy || (state.confirmed && !state.stale && !edited)} onClick={() => save.mutate()} className="w-full rounded-lg bg-teal-700 px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{save.isPending ? 'Saving...' : 'Confirm requirements'}</button>
-    </> : <div className="flex flex-wrap gap-2">{state.skills.length ? state.skills.map(skill => <span key={skill.skillId} className="rounded bg-slate-100 px-2 py-1 text-sm">{skill.name} · level {skill.level}</span>) : <p className="text-sm text-slate-500">Ask someone with task editing permission to confirm the required skills.</p>}</div>}
+    </> : <div className="flex flex-wrap gap-2">{state.skills.length ? state.skills.map(skill => <span key={skill.skillId} className="rounded bg-slate-100 px-2 py-1 text-sm">{skill.name} · level {skill.level}</span>) : <p className="text-sm text-slate-500">No required skills confirmed yet.</p>}</div>}
     {(save.isError || suggest.isError) && <div role="alert" className="text-sm leading-6 text-red-700">{profileError(save.error || suggest.error, 'Unable to analyze or save skills. You can choose them manually.')}<button type="button" onClick={() => void client.invalidateQueries({ queryKey: ['task-skills', projectId, taskId] })} className="ml-2 underline">Reload requirements</button></div>}
     {!skills.length && <p className="text-sm text-slate-500">Confirm at least one skill to get suggestions.</p>}
   </div>

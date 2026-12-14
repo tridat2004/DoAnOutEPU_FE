@@ -186,6 +186,14 @@ export function TaskDetailModal({
                 roleCode === 'manager' ||
                 task?.reporter?.id === user?.id),
     )
+    // Mirror backend rules: task.update for edits/attachments/assignee/status,
+    // task.comment for comments; edit/delete a comment = its author or the project owner.
+    const hasPermission = (code: string) =>
+        user?.systemRole === 'ADMIN' || !!project?.myPermissions?.includes(code)
+    const canUpdateTask = hasPermission('task.update')
+    const canComment = hasPermission('task.comment')
+    const canManageComment = (authorId?: string) =>
+        canComment && !!user && (authorId === user.id || project?.owner?.id === user.id)
 
     useEffect(() => {
         if (!open) return
@@ -305,7 +313,7 @@ export function TaskDetailModal({
         isTaskAttachmentsLoading
 
     const canChangeStatus =
-        !!taskId && availableStatuses.length > 0 && !!onChangeStatus
+        canUpdateTask && !!taskId && availableStatuses.length > 0 && !!onChangeStatus
 
     const currentStatusId = selectedStatusId || task?.status?.id || ''
 
@@ -594,7 +602,7 @@ export function TaskDetailModal({
                                     </div>
                                 </div>
 
-                                <div className="mb-8 flex flex-wrap gap-2">
+                                {canUpdateTask && <div className="mb-8 flex flex-wrap gap-2">
                                     <button
                                         type="button"
                                         onClick={() =>
@@ -808,7 +816,7 @@ export function TaskDetailModal({
                                             ? 'Loading...'
                                             : 'Attach'}
                                     </button>
-                                </div>
+                                </div>}
 
                                 <section className="mb-8">
                                     <h3 className="mb-3 text-sm font-semibold text-slate-700">
@@ -833,15 +841,16 @@ export function TaskDetailModal({
                                             </div>
                                         )}
 
-                                        <button
+                                        {canUpdateTask && <button
                                             type="button"
                                             onClick={() =>
                                                 setOpenMenu('member')
                                             }
+                                            aria-label="Assign member"
                                             className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200"
                                         >
                                             <Plus size={18} />
-                                        </button>
+                                        </button>}
                                     </div>
                                 </section>
 
@@ -856,7 +865,11 @@ export function TaskDetailModal({
                                         </h3>
                                     </div>
 
-                                    {!isEditingDescription ? (
+                                    {!canUpdateTask ? (
+                                        <p className="w-full whitespace-pre-wrap rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
+                                            {task.description?.trim() || 'No description.'}
+                                        </p>
+                                    ) : !isEditingDescription ? (
                                         <button
                                             type="button"
                                             onClick={() =>
@@ -929,7 +942,7 @@ export function TaskDetailModal({
                                             </h3>
                                         </div>
 
-                                        <button
+                                        {canUpdateTask && <button
                                             type="button"
                                             onClick={
                                                 handlePickTaskAttachments
@@ -942,7 +955,7 @@ export function TaskDetailModal({
                                             {createTaskAttachmentsMutation.isPending
                                                 ? 'Loading...'
                                                 : 'Add'}
-                                        </button>
+                                        </button>}
                                     </div>
 
                                     <input
@@ -1034,8 +1047,9 @@ export function TaskDetailModal({
                                                                 />
                                                             </button>
 
-                                                            <button
+                                                            {canUpdateTask && <button
                                                                 type="button"
+                                                                aria-label={`Delete ${attachment.fileName}`}
                                                                 onClick={() =>
                                                                     void handleDeleteTaskAttachment(
                                                                         attachment.id,
@@ -1049,7 +1063,7 @@ export function TaskDetailModal({
                                                                 <X
                                                                     size={16}
                                                                 />
-                                                            </button>
+                                                            </button>}
                                                         </div>
                                                     </div>
                                                 ),
@@ -1074,6 +1088,7 @@ export function TaskDetailModal({
                                     </div>
                                 </div>
 
+                                {canComment && <>
                                 <TaskCommentEditor
                                     key={`new-comment-${commentEditorVersion}`}
                                     value={commentHtml}
@@ -1135,6 +1150,7 @@ export function TaskDetailModal({
                                             : 'Save'}
                                     </button>
                                 </div>
+                                </>}
 
                                 <div className="mt-5 space-y-4">
                                     {timeline.length > 0 ? (
@@ -1284,7 +1300,7 @@ export function TaskDetailModal({
                                                                             </div>
                                                                         )}
 
-                                                                    <div className="flex items-center gap-3 text-xs text-slate-500">
+                                                                    {canComment && <div className="flex items-center gap-3 text-xs text-slate-500">
                                                                         <div className="relative">
                                                                             <button
                                                                                 type="button"
@@ -1350,6 +1366,7 @@ export function TaskDetailModal({
                                                                                 )}
                                                                         </div>
 
+                                                                        {canManageComment(item.actor?.id) && <>
                                                                         <span>
                                                                             •
                                                                         </span>
@@ -1382,7 +1399,8 @@ export function TaskDetailModal({
                                                                         >
                                                                             Delete
                                                                         </button>
-                                                                    </div>
+                                                                        </>}
+                                                                    </div>}
 
                                                                     {item.reactions &&
                                                                         item
@@ -1399,6 +1417,7 @@ export function TaskDetailModal({
                                                                                                 reaction.emoji
                                                                                             }
                                                                                             type="button"
+                                                                                            disabled={!canComment}
                                                                                             onClick={() =>
                                                                                                 void handleToggleReaction(
                                                                                                     item.id,

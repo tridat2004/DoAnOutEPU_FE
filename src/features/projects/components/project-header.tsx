@@ -1,3 +1,4 @@
+import { Archive } from 'lucide-react'
 import { ActionsMenu } from '../../../components/common/actions-menu'
 import { getBoardColor } from '../utils/board-color'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -58,14 +59,15 @@ export function ProjectHeader({ project }: Props) {
   }
 
   return (
+    <div>
     <header className="flex items-start justify-between gap-4">
       <div className="flex min-w-0 items-center gap-3">
-        <div className="h-10 w-10 shrink-0 rounded-xl" style={{ backgroundColor: getBoardColor(project.id) }} />
+        <div aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-sm font-bold text-white shadow-sm ring-1 ring-black/5" style={{ backgroundColor: getBoardColor(project.id) }}>{project.projectKey?.slice(0, 2) || project.name[0]?.toUpperCase()}</div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="truncate text-2xl font-semibold tracking-tight text-slate-900">{project.name}</h1>
             <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{project.projectKey}</span>
-            {(showDetails || project.archivedAt) && <span className="rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">{project.archivedAt ? 'Archived' : (project.status || 'ACTIVE').toLowerCase().replace('_', ' ')}</span>}
+            {(showDetails || project.archivedAt) && <span className="rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium capitalize text-emerald-700">{project.archivedAt ? 'Archived' : (project.status || 'ACTIVE').toLowerCase().replace('_', ' ')}</span>}
           </div>
           {showDetails && <p className="mt-1 text-sm text-slate-500">{project.description && `${project.description} | `}Owner: {project.owner?.fullName || 'Unknown'}</p>}
         </div>
@@ -76,5 +78,12 @@ export function ProjectHeader({ project }: Props) {
         ...(canDelete ? [{ label: 'Delete project', danger: true, disabled: deleteMutation.isPending, onClick: () => void handleDelete() }] : []),
       ]} />
     </header>
+    {project.archivedAt && <p role="status" className="mt-3 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+      <Archive size={15} className="shrink-0" />
+      {user?.systemRole === 'ADMIN'
+        ? 'This project is archived. Members can only view it; as an admin you can still make changes or unarchive it.'
+        : 'This project is archived and read-only. Only an admin can make changes or unarchive it.'}
+    </p>}
+    </div>
   )
 }

@@ -18,6 +18,7 @@ import { ProjectTrashPage } from '../features/projects/pages/project-trash-page'
 import { WorkspaceBoardsPage } from '../features/hub/pages/workspace-boards-page'
 import { WorkspaceMembersPage } from '../features/hub/pages/workspace-members-page'
 import { ProfileDisplayPage } from '../features/hub/pages/profile-display-page'
+import { AdminRoute } from '../components/common/admin-route'
 import { ActivityPage } from '../features/hub/pages/activity-page'
 
 export function AppRouter() {
@@ -37,7 +38,7 @@ export function AppRouter() {
           <Route path="/hub/members" element={<WorkspaceMembersPage />} />
           <Route path="/hub/workspace-settings" element={<Navigate to="/hub/profile-display" replace />} />
           <Route path="/hub/profile-display" element={<ProfileDisplayPage />} />
-          <Route path="/hub/activity" element={<ActivityPage />} />
+          <Route path="/hub/activity" element={<AdminRoute><ActivityPage /></AdminRoute>} />
           <Route path="/hub/cards" element={<Navigate to="/hub/profile-display" replace />} />
           <Route path="/hub/labs" element={<Navigate to="/hub/profile-display" replace />} />
           <Route path="/admin/projects/trash" element={<ProjectTrashPage />} />

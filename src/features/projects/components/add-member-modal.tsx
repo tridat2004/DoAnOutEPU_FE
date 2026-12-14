@@ -1,9 +1,9 @@
 import { capacityApi } from '../../capacity/capacity.api'
 import { CapacityNote } from '../../capacity/capacity-panel'
-import { CvImport } from '../../profile/cv-import'
+import { CvImportDialog } from '../../profile/cv-import'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Loader2, X } from 'lucide-react'
+import { Check, Loader2, Upload, X } from 'lucide-react'
 import { useAddProjectMember, useRoles } from '../hooks/use-projects'
 import { profileApi, profileError, type SkillChoice } from '../../profile/profile.api'
 import { SkillPicker } from '../../profile/skill-picker'
@@ -17,6 +17,7 @@ function MemberDialog({ projectId, onClose }: Props) {
   const [selectedId, setSelectedId] = useState('')
   const [roleId, setRoleId] = useState('')
   const [skills, setSkills] = useState<SkillChoice[]>([])
+  const [showImport, setShowImport] = useState(false)
   const client = useQueryClient()
   useEffect(() => { const timer = setTimeout(() => setSearch(keyword.trim()), 300); return () => clearTimeout(timer) }, [keyword])
   const users = useQuery({ queryKey: ['member-candidates', projectId, search], queryFn: () => profileApi.candidates(projectId, search), enabled: search.length >= 2, retry: false })
@@ -54,7 +55,12 @@ function MemberDialog({ projectId, onClose }: Props) {
         <div><p className="mb-2 text-xs font-medium text-slate-600">Skills from their profile</p><div className="flex flex-wrap gap-1">{candidate.skills.length ? candidate.skills.map(s => <span key={s.id} className="rounded bg-blue-50 px-2 py-1 text-[11px] text-blue-700">{s.skillName} {s.level}</span>) : <span className="text-xs text-slate-400">No skills added yet</span>}</div></div>
         {candidate.bio && <p className="break-words text-xs leading-5 text-slate-500">{candidate.bio}</p>}<p className="text-[11px] leading-4 text-slate-500">Read only here. Skill changes belong to their shared profile.</p>
       </div>}
-      {canInvite && <div className="space-y-3"><p className="text-xs text-slate-500">No account found. Send an email invitation.</p><div className="rounded-lg border border-slate-200 p-3"><div className="mb-3 flex justify-between text-xs"><span className="font-medium">Suggested skills</span><span className="text-slate-400">Optional</span></div><CvImport key={keyword.trim()} projectId={projectId} disabled={busy} onApply={items=>setSkills(current=>[...current,...items.filter(s=>!current.some(c=>c.skillId===s.skillId))].slice(0,30))} /><SkillPicker value={skills} onChange={setSkills} max={30} disabled={busy} /><p className="mt-3 text-[11px] leading-5 text-slate-500">They can confirm or change these skills when accepting. These suggestions are not verified skills.</p></div></div>}
+      {canInvite && <div className="space-y-3"><p className="text-xs text-slate-500">No account found. Send an email invitation.</p><section aria-label="Suggested skills" className="space-y-3 border-t border-slate-100 pt-4">
+          <div className="flex items-center justify-between gap-2"><h3 className="text-xs font-semibold text-slate-700">Suggested skills <span className="font-normal text-slate-400">· optional</span></h3><button type="button" disabled={busy} onClick={() => setShowImport(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"><Upload size={13} />Import from CV</button></div>
+          <SkillPicker value={skills} onChange={setSkills} max={30} disabled={busy} />
+          <p className="text-[11px] leading-5 text-slate-500">They can confirm or change these skills when accepting. These suggestions are not verified skills.</p>
+        </section>
+        {showImport && <CvImportDialog projectId={projectId} existing={skills} max={30} title="Import skills for invitee" onApply={setSkills} onClose={() => setShowImport(false)} />}</div>}
       {settled && !candidate && !canInvite && !users.data?.length && <p className="text-xs text-slate-500">No matching account. Enter a full email address to invite someone new.</p>}
       <label className="block text-xs font-medium text-slate-700">Role in this project<select aria-label="Role in this project" value={selectedRole} disabled={busy || roles.isLoading} onChange={e => setRoleId(e.target.value)} className="mt-2 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"><option value="">Select a role</option>{roles.data?.data.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
       {(add.error || invite.error || roles.error) && <p role="alert" className="rounded-lg bg-red-50 p-3 text-xs leading-5 text-red-700">{profileError(add.error || invite.error || roles.error, 'Unable to add member.')}</p>}

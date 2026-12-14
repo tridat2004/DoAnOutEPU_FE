@@ -3,12 +3,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Search, X } from 'lucide-react'
 import { profileApi, profileError, type SkillChoice } from './profile.api'
 import { LEVELS } from './skill-levels'
-export function SkillPicker({ value, onChange, disabled = false, max = 50, allowCreate = true, comfortable = false }: { value: SkillChoice[]; onChange: (skills: SkillChoice[]) => void; disabled?: boolean; max?: number; allowCreate?: boolean; comfortable?: boolean }) {
+import { useAuthStore } from '../auth/store/auth-store'
+export function SkillPicker({ value, onChange, disabled = false, max = 50, allowCreate = true, comfortable = false, showAdd = true }: { value: SkillChoice[]; onChange: (skills: SkillChoice[]) => void; disabled?: boolean; max?: number; allowCreate?: boolean; comfortable?: boolean; showAdd?: boolean }) {
   const searchId = useId()
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
   const [category, setCategory] = useState('Backend')
   const client = useQueryClient()
+  // Only admins can add skills to the shared catalog (the API rejects it for everyone else).
+  const isAdmin = useAuthStore(state => state.user?.systemRole === 'ADMIN')
+  const canCreate = allowCreate && isAdmin
   const catalog = useQuery({ queryKey: ['skill-catalog'], queryFn: profileApi.catalog, staleTime: 60000 })
   const skills = catalog.data ?? []
   const add = (id: string) => { if (!value.some(s => s.skillId === id) && value.length < max) onChange([...value, { skillId: id, level: 3 }]); setQuery(''); setFocused(false) }
@@ -26,6 +30,7 @@ export function SkillPicker({ value, onChange, disabled = false, max = 50, allow
         </div>
       </div>
     })}</div>}
+    {showAdd && <>
     <div className="relative" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}>
       <label className="mb-1.5 block text-xs font-medium text-slate-700" htmlFor={searchId}>Add a skill</label>
       <Search size={15} className="pointer-events-none absolute left-3 top-9 text-slate-400" />
@@ -33,12 +38,14 @@ export function SkillPicker({ value, onChange, disabled = false, max = 50, allow
       {focused && !disabled && <div className="absolute left-0 right-0 top-full z-20 mt-1 max-h-60 overflow-auto rounded-lg border border-blue-200 bg-white p-1 shadow-lg">
         {catalog.isPending && <p className="p-2 text-xs text-slate-500">Loading skills...</p>}
         {matches.map(s => <button type="button" key={s.id} onClick={() => add(s.id)} className="flex w-full items-center justify-between rounded px-3 py-2 text-left text-xs hover:bg-blue-50"><span>{s.name}</span><span className="text-slate-400">{s.category}</span></button>)}
-        {allowCreate && query.trim() && !skills.some(s => [s.name, ...(s.aliases ?? [])].some(n => n.toLowerCase() === query.trim().toLowerCase())) && <button type="button" disabled={create.isPending || catalog.isError} onClick={() => create.mutate()} className="flex w-full items-center gap-1 rounded px-3 py-2 text-left text-xs font-medium text-blue-600 hover:bg-blue-50"><Plus size={13} />Add &quot;{query.trim()}&quot; as a new skill</button>}
+        {canCreate && query.trim() && !skills.some(s => [s.name, ...(s.aliases ?? [])].some(n => n.toLowerCase() === query.trim().toLowerCase())) && <button type="button" disabled={create.isPending || catalog.isError} onClick={() => create.mutate()} className="flex w-full items-center gap-1 rounded px-3 py-2 text-left text-xs font-medium text-blue-600 hover:bg-blue-50"><Plus size={13} />Add &quot;{query.trim()}&quot; as a new skill</button>}
         {!matches.length && !query.trim() && <p className="p-2 text-xs text-slate-500">No more skills to add.</p>}
+        {!matches.length && query.trim() && !canCreate && <p className="p-2 text-xs text-slate-500">No matching skill. Ask an admin to add it to the catalog.</p>}
       </div>}
     </div>
     {(catalog.isError || create.isError) && <p role="alert" className="text-xs text-red-600">{profileError(create.error || catalog.error, 'Unable to load skills.')}</p>}
     <div className="space-y-2"><label className="flex items-center gap-2 text-xs text-slate-500">Quick add for <select aria-label="Skill category" value={category} disabled={disabled} onChange={e => setCategory(e.target.value)} className="rounded border border-slate-200 bg-white px-2 py-1 text-slate-700">{['Backend', 'Frontend', 'Design', 'Data', 'AI', 'DevOps', 'QA', 'Other'].map(c => <option key={c}>{c}</option>)}</select></label><div className="flex flex-wrap gap-1.5">{skills.filter(s => s.category === category && !value.some(v => v.skillId === s.id)).slice(0, 5).map(s => <button key={s.id} type="button" disabled={disabled || value.length >= max} onClick={() => add(s.id)} className="rounded-full border border-slate-200 px-2.5 py-1 text-xs text-slate-600 hover:border-blue-300 hover:bg-blue-50">+ {s.name}</button>)}</div></div>
+    </>}
   </div>
 }
 

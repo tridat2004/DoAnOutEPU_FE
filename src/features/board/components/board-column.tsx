@@ -12,7 +12,8 @@ type Props = {
   canManage?: boolean
   canMoveLeft?: boolean
   canMoveRight?: boolean
-  onQuickCreateTask: (input: { title: string; statusId: string }) => Promise<void>
+  /** Omit to hide the quick-add control (user lacks task.create). */
+  onQuickCreateTask?: (input: { title: string; statusId: string }) => Promise<void>
   onSuggest?: (task: BoardTaskItem) => void
   onOpenTask?: (task: BoardTaskItem, column: BoardColumn) => void
   onEdit?: (column: BoardColumn) => void
@@ -46,7 +47,7 @@ export function BoardColumnComponent({
 
   async function handleSubmit() {
     const title = newTaskTitle.trim()
-    if (!title || isSubmitting || isAtWipLimit) return
+    if (!title || isSubmitting || isAtWipLimit || !onQuickCreateTask) return
 
     try {
       setIsSubmitting(true)
@@ -125,7 +126,7 @@ export function BoardColumnComponent({
         </div>
       </SortableContext>
 
-      <div className="mt-3">
+      {onQuickCreateTask && <div className="mt-3">
         {!isAddingTask ? (
           <button
             type="button"
@@ -178,7 +179,7 @@ export function BoardColumnComponent({
             </div>
           </div>
         )}
-      </div>
+      </div>}
     </section>
   )
 }

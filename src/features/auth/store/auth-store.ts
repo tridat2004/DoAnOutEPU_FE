@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { queryClient } from '../../../app/query-client'
 import type { AuthUser } from '../types/auth.types'
 
 type AuthState = {
@@ -15,12 +16,18 @@ export const useAuthStore = create<AuthState>((set) => ({
     isAuthenticated: false,
     isBootstrapping: true,
 
+    // A different account must never see the previous account's cached data (permissions, tasks...).
     setUser: (user) =>
-        set({ user, isAuthenticated: !!user }),
+        set((state) => {
+            if (state.user && state.user.id !== user?.id) queryClient.clear()
+            return { user, isAuthenticated: !!user }
+        }),
 
     setBootstrapping: (value) =>
         set({ isBootstrapping: value }),
 
-    clearAuth: () =>
-        set({ user: null, isAuthenticated: false }),
+    clearAuth: () => {
+        queryClient.clear()
+        set({ user: null, isAuthenticated: false })
+    },
 }))
