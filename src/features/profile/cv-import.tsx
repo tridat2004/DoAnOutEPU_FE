@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isCancel } from 'axios'
 import { AlertCircle, ArrowLeft, ClipboardPaste, FileText, Loader2, ShieldCheck, Sparkles, UploadCloud, X } from 'lucide-react'
-import { SkillPicker } from './skill-picker'
-import { CV_MAX_BYTES, apiErrorCode, profileApi, profileError, type SkillChoice } from './profile.api'
+import { LEVELS } from './skill-levels'
+import { CV_MAX_BYTES, apiErrorCode, profileApi, profileError, type CvImportResult, type SkillChoice } from './profile.api'
 
 const TEXT_MIN = 20
 const TEXT_MAX = 12000
@@ -31,7 +31,13 @@ export function CvImportDialog({ existing, onApply, onClose, projectId, max = 50
   const [fileError, setFileError] = useState('')
   const [text, setText] = useState('')
   const [dragging, setDragging] = useState(false)
-  const [suggested, setSuggested] = useState<SkillChoice[] | null>(null)
+  const [result, setResult] = useState<CvImportResult | null>(null)
+  const [unticked, setUnticked] = useState<Set<string>>(new Set())
+  const [levels, setLevels] = useState<Record<string, number>>({})
+  const [applying, setApplying] = useState(false)
+  const [applyError, setApplyError] = useState('')
+  const client = useQueryClient()
+  const catalog = useQuery({ queryKey: ['skill-catalog'], queryFn: profileApi.catalog, staleTime: 60000 })
   const [startedAt, setStartedAt] = useState(0)
   const [now, setNow] = useState(0)
 
@@ -43,7 +49,7 @@ export function CvImportDialog({ existing, onApply, onClose, projectId, max = 50
       return profileApi.extractCv({ projectId, signal: abort.current.signal, ...(mode === 'file' ? { file } : { text }) })
     },
     onMutate: () => { const t = Date.now(); setStartedAt(t); setNow(t) },
-    onSuccess: data => setSuggested(data.skills),
+    onSuccess: data => { setResult(data); setUnticked(new Set()); setLevels({}); setApplyError('') },
   })
   const pending = extract.isPending
   const elapsed = Math.max(0, Math.round((now - startedAt) / 1000))
@@ -67,10 +73,44 @@ export function CvImportDialog({ existing, onApply, onClose, projectId, max = 50
   const canExtract = !pending && (mode === 'file' ? !!file : text.trim().length >= TEXT_MIN)
 
   const existingIds = new Set(existing.map(s => s.skillId))
-  const newSkills = (suggested ?? []).filter(s => !existingIds.has(s.skillId))
+  const names = new Map((catalog.data ?? []).map(skill => [skill.id, skill]))
+  const matched = (result?.skills ?? []).filter(s => !existingIds.has(s.skillId))
+  const alreadyChosen = (result?.skills.length ?? 0) - matched.length
+  const fresh = result?.newSkills ?? []
+  const matchedKey = (skillId: string) => `m:${skillId}`
+  const freshKey = (name: string) => `n:${name.toLowerCase()}`
   const room = Math.max(0, max - existing.length)
-  const toAdd = newSkills.slice(0, room)
-  const apply = () => { onApply([...existing, ...toAdd]); onClose() }
+  const chosenMatched = matched.filter(s => !unticked.has(matchedKey(s.skillId)))
+  const chosenFresh = fresh.filter(s => !unticked.has(freshKey(s.name)))
+  const chosenCount = chosenMatched.length + chosenFresh.length
+  const overLimit = chosenCount > room
+  const everyKey = [...matched.map(s => matchedKey(s.skillId)), ...fresh.map(s => freshKey(s.name))]
+  const toggle = (key: string) => setUnticked(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next })
+  const levelOf = (key: string, fallback: number) => levels[key] ?? fallback
+
+  const apply = async () => {
+    setApplying(true); setApplyError('')
+    try {
+      // Matched skills first, then new ones; the room limit trims from the end so catalog skills win.
+      const picks = new Map<string, number>()
+      for (const s of chosenMatched) picks.set(s.skillId, levelOf(matchedKey(s.skillId), s.level))
+      const wanted = chosenFresh.slice(0, Math.max(0, room - chosenMatched.length))
+      if (wanted.length) {
+        const resolved = await profileApi.createPendingSkills(wanted.map(s => ({ name: s.name, category: s.category })))
+        await client.invalidateQueries({ queryKey: ['skill-catalog'] })
+        for (const item of wanted) {
+          const found = resolved.find(r => r.requested === item.name)
+          if (found && !existingIds.has(found.skillId) && !picks.has(found.skillId)) picks.set(found.skillId, levelOf(freshKey(item.name), item.level))
+        }
+      }
+      const toAdd: SkillChoice[] = [...picks].slice(0, room).map(([skillId, level]) => ({ skillId, level }))
+      onApply([...existing, ...toAdd]); onClose()
+    } catch (error) {
+      setApplyError(profileError(error, 'Unable to add the new skills. Try again, or untick them.'))
+    } finally {
+      setApplying(false)
+    }
+  }
 
   const errorCode = apiErrorCode(extract.error)
   const suggestPaste = mode === 'file' && (errorCode === 'SKILL_IMPORT_UNREADABLE_CV' || errorCode === 'SKILL_IMPORT_TIMEOUT')
@@ -89,13 +129,13 @@ export function CvImportDialog({ existing, onApply, onClose, projectId, max = 50
       <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
         <div>
           <h2 id="cv-import-title" className="flex items-center gap-2 text-base font-semibold text-slate-900"><Sparkles size={16} className="text-blue-600" />{title}</h2>
-          <p className="mt-1 text-xs text-slate-500">{suggested ? 'Step 2 of 2 · Review suggestions' : 'Step 1 of 2 · Provide a CV'}</p>
+          <p className="mt-1 text-xs text-slate-500">{result ? 'Step 2 of 2 · Review suggestions' : 'Step 1 of 2 · Provide a CV'}</p>
         </div>
         <button type="button" aria-label="Close import" disabled={pending} onClick={close} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-40"><X size={16} /></button>
       </header>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
-        {!suggested && <>
+        {!result && <>
           <div role="tablist" aria-label="CV source" className="flex gap-1 rounded-lg bg-slate-100 p-1">
             {tab('file', 'Upload file', FileText)}{tab('text', 'Paste text', ClipboardPaste)}
           </div>
@@ -151,30 +191,74 @@ export function CvImportDialog({ existing, onApply, onClose, projectId, max = 50
             The CV text is sent to the configured AI provider and is not stored. Remove contact details you do not want to share.</p>
         </>}
 
-        {suggested && <>
-          {suggested.length === 0
-            ? <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-600">No catalog skills were found in this CV. Go back to try another CV, or add skills manually.</div>
+        {result && <>
+          {matched.length + fresh.length === 0
+            ? <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-600">{alreadyChosen > 0 ? 'Every skill found in this CV is already on the profile.' : 'No technical skills were found in this CV. Go back to try another CV, or add skills manually.'}</div>
             : <>
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="text-sm font-medium text-slate-800">Found {suggested.length} skill{suggested.length > 1 ? 's' : ''}</p>
-                  {suggested.length !== newSkills.length && <p className="text-xs text-slate-500">{suggested.length - newSkills.length} already chosen — current levels kept</p>}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-slate-800">Found {matched.length + fresh.length} skill{matched.length + fresh.length > 1 ? 's' : ''} · <span className="text-blue-700">{chosenCount} selected</span></p>
+                  <div className="flex gap-3 text-xs font-medium text-blue-600">
+                    <button type="button" onClick={() => setUnticked(new Set())} className="hover:underline">Select all</button>
+                    <button type="button" onClick={() => setUnticked(new Set(everyKey))} className="hover:underline">Clear</button>
+                  </div>
                 </div>
-                <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">These are unverified AI suggestions. Adjust levels or remove anything that is not accurate.</p>
-                <SkillPicker value={suggested} onChange={setSuggested} max={30} showAdd={false} />
-                {newSkills.length > room && <p className="text-xs text-amber-700">Only {room} more skill{room === 1 ? '' : 's'} can be added (limit {max}).</p>}
+                <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">These are unverified AI suggestions. Untick anything that is not accurate and adjust the levels.</p>
+                {matched.length > 0 && <SuggestionGroup title="In the skill catalog" count={matched.length}>
+                  {matched.map(s => {
+                    const key = matchedKey(s.skillId); const skill = names.get(s.skillId)
+                    return <SuggestionRow key={key} checked={!unticked.has(key)} onToggle={() => toggle(key)} name={skill?.name ?? 'Skill'} meta={skill?.category} level={levelOf(key, s.level)} onLevel={level => setLevels(prev => ({ ...prev, [key]: level }))} evidence={s.evidence} />
+                  })}
+                </SuggestionGroup>}
+                {fresh.length > 0 && <SuggestionGroup title="Not in the catalog yet" count={fresh.length} hint="Ticked skills are added to the catalog and wait for an admin to review them. You can use them right away.">
+                  {fresh.map(s => {
+                    const key = freshKey(s.name)
+                    return <SuggestionRow key={key} checked={!unticked.has(key)} onToggle={() => toggle(key)} name={s.name} meta={s.category} tag="New" level={levelOf(key, s.level)} onLevel={level => setLevels(prev => ({ ...prev, [key]: level }))} evidence={s.evidence} />
+                  })}
+                </SuggestionGroup>}
+                {alreadyChosen > 0 && <p className="text-xs text-slate-500">{alreadyChosen} skill{alreadyChosen > 1 ? 's' : ''} already on the profile — current levels kept.</p>}
+                {overLimit && <p className="text-xs text-amber-700">Only {room} more skill{room === 1 ? '' : 's'} can be added (limit {max}); the last ones are left out.</p>}
+                {applyError && <p role="alert" className="text-xs text-red-600">{applyError}</p>}
               </>}
         </>}
       </div>
 
       <footer className="flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-4">
-        {suggested
-          ? <button type="button" onClick={() => { setSuggested(null); extract.reset() }} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"><ArrowLeft size={15} />Back</button>
+        {result
+          ? <button type="button" disabled={applying} onClick={() => { setResult(null); extract.reset() }} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-40"><ArrowLeft size={15} />Back</button>
           : <button type="button" disabled={pending} onClick={close} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-40">Cancel</button>}
-        {suggested
-          ? <button type="button" disabled={!toAdd.length} onClick={apply} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{toAdd.length ? `Add ${toAdd.length} skill${toAdd.length > 1 ? 's' : ''}` : 'Nothing new to add'}</button>
+        {result
+          ? <button type="button" disabled={!chosenCount || !room || applying} onClick={() => void apply()} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{applying && <Loader2 size={15} className="animate-spin" />}{chosenCount ? `Add ${Math.min(chosenCount, room)} skill${Math.min(chosenCount, room) > 1 ? 's' : ''}` : 'Nothing selected'}</button>
           : <button type="button" disabled={!canExtract} onClick={() => extract.mutate()} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{pending ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}Extract skills</button>}
       </footer>
     </dialog>,
     document.body,
   )
+}
+
+function SuggestionGroup({ title, count, hint, children }: { title: string; count: number; hint?: string; children: ReactNode }) {
+  return <section>
+    <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title} <span className="font-normal normal-case text-slate-400">({count})</span></h3>
+    {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
+    <div className="mt-2 divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200">{children}</div>
+  </section>
+}
+
+function SuggestionRow({ checked, onToggle, name, meta, tag, level, onLevel, evidence }: { checked: boolean; onToggle: () => void; name: string; meta?: string; tag?: string; level: number; onLevel: (level: number) => void; evidence?: string }) {
+  return <div className={`flex items-start gap-3 px-3 py-2.5 transition ${checked ? 'bg-white' : 'bg-slate-50 opacity-60'}`}>
+    <input type="checkbox" checked={checked} onChange={onToggle} aria-label={`Add ${name}`} className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 accent-teal-700" />
+    <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+        <span className="break-words text-sm font-medium text-slate-800">{name}</span>
+        {meta && <span className="text-[11px] text-slate-400">{meta}</span>}
+        {tag && <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">{tag}</span>}
+      </div>
+      {evidence && <p className="mt-0.5 text-xs leading-5 text-slate-500">“{evidence}”</p>}
+    </div>
+    <div className="flex shrink-0 flex-col items-end gap-0.5">
+      <div className="flex gap-0.5" role="group" aria-label={`Level for ${name}`}>
+        {[1, 2, 3, 4, 5].map(value => <button key={value} type="button" disabled={!checked} aria-label={`${name} level ${value}`} aria-pressed={value === level} onClick={() => onLevel(value)} className="flex h-7 w-5 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-blue-600"><span className={`h-1.5 w-full rounded-sm ${value <= level ? 'bg-blue-600' : 'bg-slate-200'}`} /></button>)}
+      </div>
+      <span className="text-[11px] text-slate-500">{LEVELS[level - 1]}</span>
+    </div>
+  </div>
 }

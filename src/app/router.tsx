@@ -19,6 +19,7 @@ import { WorkspaceBoardsPage } from '../features/hub/pages/workspace-boards-page
 import { WorkspaceMembersPage } from '../features/hub/pages/workspace-members-page'
 import { ProfileDisplayPage } from '../features/hub/pages/profile-display-page'
 import { AdminRoute } from '../components/common/admin-route'
+import { SkillCatalogPage } from '../features/skills/pages/skill-catalog-page'
 import { ActivityPage } from '../features/hub/pages/activity-page'
 
 export function AppRouter() {
@@ -41,6 +42,7 @@ export function AppRouter() {
           <Route path="/hub/activity" element={<AdminRoute><ActivityPage /></AdminRoute>} />
           <Route path="/hub/cards" element={<Navigate to="/hub/profile-display" replace />} />
           <Route path="/hub/labs" element={<Navigate to="/hub/profile-display" replace />} />
+          <Route path="/admin/skills" element={<AdminRoute><SkillCatalogPage /></AdminRoute>} />
           <Route path="/admin/projects/trash" element={<ProjectTrashPage />} />
 
           <Route path="/projects/:projectId" element={<ProjectShellPage />}>

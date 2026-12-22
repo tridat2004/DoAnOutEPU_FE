@@ -9,6 +9,7 @@ import {
   Waypoints,
   Plus,
   Settings,
+  Sparkles,
   Trash2,
   User,
   Users,
@@ -140,6 +141,7 @@ export function AppLayout() {
             </nav>
             {user?.systemRole === 'ADMIN' && (
               <div className="mt-auto pt-8">
+                <SidebarLink to="/admin/skills" label="Skill catalog" icon={<Sparkles size={18} />} collapsed={sidebarCollapsed} />
                 <SidebarLink to="/admin/projects/trash" label="Deleted projects" icon={<Trash2 size={18} />} collapsed={sidebarCollapsed} />
               </div>
             )}
