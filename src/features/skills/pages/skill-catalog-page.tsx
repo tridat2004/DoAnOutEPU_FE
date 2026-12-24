@@ -1,7 +1,10 @@
-import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, GitMerge, Loader2, Pencil, Search, Trash2, X } from 'lucide-react'
+import { Pagination } from '../../../components/common/pagination'
 import { SKILL_CATEGORIES, profileApi, profileError, type AdminSkill, type SkillStatus } from '../../profile/profile.api'
+
+const PAGE_SIZE = 20
 
 type Tab = SkillStatus | 'all'
 const TABS: { value: Tab; label: string }[] = [{ value: 'pending', label: 'Pending review' }, { value: 'approved', label: 'Approved' }, { value: 'all', label: 'All' }]
@@ -10,10 +13,30 @@ const TABS: { value: Tab; label: string }[] = [{ value: 'pending', label: 'Pendi
 export function SkillCatalogPage() {
   const client = useQueryClient()
   const [tab, setTab] = useState<Tab>('pending')
+  const [input, setInput] = useState('')
   const [keyword, setKeyword] = useState('')
+  const [page, setPage] = useState(1)
   const [error, setError] = useState('')
-  const skills = useQuery({ queryKey: ['admin-skills', tab, keyword], queryFn: () => profileApi.adminSkills(tab, keyword) })
-  const pendingCount = useQuery({ queryKey: ['admin-skills', 'pending', ''], queryFn: () => profileApi.adminSkills('pending') })
+
+  useEffect(() => {
+    if (input.trim() === keyword) return
+    const timer = setTimeout(() => { setKeyword(input.trim()); setPage(1) }, 300)
+    return () => clearTimeout(timer)
+  }, [input, keyword])
+
+  const skills = useQuery({
+    queryKey: ['admin-skills', tab, keyword, page],
+    queryFn: async () => {
+      const load = (target: number) => profileApi.adminSkills({ status: tab, keyword, page: target, limit: PAGE_SIZE })
+      const result = await load(page)
+      // Approving, merging or deleting can empty the last page; show the one before it instead.
+      return !result.data.length && result.meta.total ? load(result.meta.totalPages) : result
+    },
+    placeholderData: keepPreviousData,
+  })
+  const meta = skills.data?.meta
+  // Only the total is needed for the badge.
+  const pendingCount = useQuery({ queryKey: ['admin-skills', 'pending-count'], queryFn: async () => (await profileApi.adminSkills({ status: 'pending', page: 1, limit: 1 })).meta.total })
   const catalog = useQuery({ queryKey: ['skill-catalog'], queryFn: profileApi.catalog, staleTime: 60000 })
 
   const refresh = async () => { setError(''); await Promise.all([client.invalidateQueries({ queryKey: ['admin-skills'] }), client.invalidateQueries({ queryKey: ['skill-catalog'] })]) }
@@ -31,13 +54,13 @@ export function SkillCatalogPage() {
 
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div role="tablist" className="flex gap-1 rounded-lg bg-slate-100 p-1">
-        {TABS.map(t => <button key={t.value} role="tab" aria-selected={tab === t.value} onClick={() => setTab(t.value)} className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === t.value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
-          {t.label}{t.value === 'pending' && !!pendingCount.data?.length && <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] text-amber-800">{pendingCount.data.length}</span>}
+        {TABS.map(t => <button key={t.value} role="tab" aria-selected={tab === t.value} onClick={() => { setTab(t.value); setPage(1) }} className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === t.value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+          {t.label}{t.value === 'pending' && !!pendingCount.data && <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] text-amber-800">{pendingCount.data}</span>}
         </button>)}
       </div>
       <label className="relative">
         <Search size={15} className="pointer-events-none absolute left-3 top-2.5 text-slate-400" />
-        <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Search skills…" aria-label="Search skills" className="h-9 w-56 rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-blue-500" />
+        <input value={input} maxLength={100} onChange={e => setInput(e.target.value)} placeholder="Search skills…" aria-label="Search skills" className="h-9 w-56 rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-blue-500" />
       </label>
     </div>
 
@@ -45,15 +68,17 @@ export function SkillCatalogPage() {
 
     {skills.isPending ? <p className="flex items-center gap-2 py-10 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" />Loading skills…</p>
       : skills.isError ? <p role="alert" className="py-10 text-sm text-red-600">Unable to load skills.</p>
-      : !skills.data.length ? <p className="rounded-xl border border-dashed border-slate-200 py-12 text-center text-sm text-slate-500">{tab === 'pending' ? 'Nothing is waiting for review.' : 'No skills found.'}</p>
-      : <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
-          {skills.data.map(skill => <SkillRow key={skill.id} skill={skill} busy={busy}
+      : !skills.data.data.length ? <p className="rounded-xl border border-dashed border-slate-200 py-12 text-center text-sm text-slate-500">{tab === 'pending' ? 'Nothing is waiting for review.' : 'No skills found.'}</p>
+      : <ul className={`divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white ${skills.isPlaceholderData ? 'opacity-70' : ''}`}>
+          {skills.data.data.map(skill => <SkillRow key={skill.id} skill={skill} busy={busy}
             targets={(catalog.data ?? []).filter(c => c.id !== skill.id && c.status !== 'pending')}
             onApprove={() => update.mutate({ id: skill.id, patch: { status: 'approved' } })}
             onSave={patch => update.mutate({ id: skill.id, patch })}
             onMerge={targetId => merge.mutate({ id: skill.id, targetId })}
             onDelete={() => { if (window.confirm(`Delete "${skill.name}"?`)) remove.mutate(skill.id) }} />)}
         </ul>}
+
+    {!!meta?.total && <Pagination label="Skills pagination" noun="skill" page={meta.page} total={meta.total} totalPages={meta.totalPages} busy={skills.isFetching} onPage={setPage} />}
   </div>
 }
 

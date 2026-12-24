@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ActionsMenu } from '../../../components/common/actions-menu'
 import { FormDialog, FormDialogActions, FormField } from '../../../components/common/form-dialog'
+import { Pagination } from '../../../components/common/pagination'
 import { PASSWORD_HINT, newPassword } from '../../auth/password-rule'
 import { useAuthStore } from '../../auth/store/auth-store'
 import { userError, usersApi, type ManagedUser, type SystemRole } from '../api/users.api'
@@ -111,14 +112,7 @@ export function UserManagementPage() {
           })}
         </ul>}
 
-    {meta && <nav aria-label="Users pagination" className="flex items-center justify-between gap-3 text-sm text-slate-600">
-      <span>{meta.total} {meta.total === 1 ? 'account' : 'accounts'}</span>
-      {(meta.totalPages > 1 || page > 1) && <span className="flex items-center gap-3">
-        Page {page} of {meta.totalPages}
-        <button type="button" disabled={users.isFetching || page <= 1} onClick={() => setPage(p => p - 1)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-medium hover:bg-slate-50 disabled:opacity-40">Previous</button>
-        <button type="button" disabled={users.isFetching || page >= meta.totalPages} onClick={() => setPage(p => p + 1)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-medium hover:bg-slate-50 disabled:opacity-40">Next</button>
-      </span>}
-    </nav>}
+    {meta && <Pagination label="Users pagination" noun="account" page={page} total={meta.total} totalPages={meta.totalPages} busy={users.isFetching} onPage={setPage} />}
 
     {dialog?.kind === 'create' && <CreateDialog onClose={() => setDialog(null)} onDone={name => done(`Created an account for ${name}.`)} />}
     {dialog?.kind === 'edit' && <EditDialog user={dialog.user} onClose={() => setDialog(null)} onDone={values => {

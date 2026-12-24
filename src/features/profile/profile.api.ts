@@ -12,6 +12,7 @@ export type CvImportResult = { skills: SkillSuggestion[]; newSkills: NewSkillSug
 export type ResolvedSkill = { requested: string; name: string; skillId: string; created: boolean }
 export type SkillStatus = 'approved' | 'pending'
 export type AdminSkill = { id: string; name: string; category: string; status: SkillStatus; createdAt: string; createdByName: string | null; aliases: string[]; userCount: number; taskCount: number }
+export type AdminSkillPage = { data: AdminSkill[]; meta: { page: number; limit: number; total: number; totalPages: number } }
 export const SKILL_CATEGORIES = ['Backend', 'Frontend', 'Mobile', 'Data', 'AI', 'DevOps', 'QA', 'Design', 'Other'] as const
 export type ProfileSkill = SkillChoice & { id: string; skillName: string; levelScore: number; source: string; category: string }
 export type Profile = { id: string; fullName: string; email: string; username: string; bio: string; availabilityHours: number; version: number; skills: ProfileSkill[] }
@@ -25,7 +26,8 @@ export const profileApi = {
   createSkill: async (name: string, category: string) => (await api.post<ApiResponse<Skill>>('/skills', { name, category })).data.data,
   /** Creates (or reuses) catalog entries for skills confirmed from a CV. New ones wait for admin review. */
   createPendingSkills: async (skills: { name: string; category: string }[]) => (await api.post<ApiResponse<{ skills: ResolvedSkill[] }>>('/skills/from-import', { skills })).data.data.skills,
-  adminSkills: async (status: SkillStatus | 'all', keyword = '') => (await api.get<ApiResponse<AdminSkill[]>>('/admin/skills', { params: { status, keyword: keyword || undefined } })).data.data,
+  adminSkills: async ({ keyword, ...params }: { status: SkillStatus | 'all'; keyword?: string; page: number; limit: number }) =>
+    (await api.get<AdminSkillPage>('/admin/skills', { params: { ...params, keyword: keyword || undefined } })).data,
   updateSkill: async (id: string, patch: { name?: string; category?: string; status?: SkillStatus }) => (await api.patch<ApiResponse<{ id: string }>>(`/admin/skills/${id}`, patch)).data.data,
   mergeSkill: async (id: string, targetId: string) => (await api.post<ApiResponse<{ mergedInto: { id: string; name: string } }>>(`/admin/skills/${id}/merge`, { targetId })).data.data,
   deleteSkill: async (id: string) => (await api.delete<ApiResponse<{ id: string }>>(`/admin/skills/${id}`)).data.data,
