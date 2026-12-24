@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
     addProjectMemberApi,
     archiveProjectApi,
@@ -26,7 +26,8 @@ export function useProjects(param?: {
 }) {
     return useQuery({
         queryKey: ['projects', param],
-        queryFn: () => getProjectsApi(param)
+        queryFn: () => getProjectsApi(param),
+        placeholderData: keepPreviousData, // no loading flash while searching or paging
     })
 }
 
@@ -100,6 +101,7 @@ export function useDeletedProjects(
   return useQuery({
     queryKey: ['deleted-projects', params],
     queryFn: () => getDeletedProjectsApi(params),
+    placeholderData: keepPreviousData,
     enabled,
   })
 }

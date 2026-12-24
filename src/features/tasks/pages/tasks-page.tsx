@@ -2,6 +2,7 @@ import { TaskDetailModal } from '../../board/components/task-detail-modal'
 import { useBoard, useMoveTask } from '../../board/hooks/use-board'
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { useDebouncedSearch } from '../../../lib/use-debounced-search'
 import { useProjectDetail } from '../../projects/hooks/use-projects'
 import {
   useProjectMembersForTask,
@@ -10,7 +11,7 @@ import {
   useTaskStatuses,
 } from '../hooks/use-tasks'
 import { CreateTaskModal } from '../components/create-task-modal'
-import { ArrowRight, ChevronLeft, ChevronRight, ListTodo, Plus, Search, Filter, Flag, Users, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ListTodo, Plus, Search, Filter, Flag, Users, X } from 'lucide-react'
 
 export function TasksPage() {
   const { projectId = '' } = useParams()
@@ -19,8 +20,8 @@ export function TasksPage() {
   const board = useBoard(projectId)
   const moveTask = useMoveTask(projectId)
   const [page, setPage] = useState(1)
-  const [keywordInput, setKeywordInput] = useState('')
-  const [keyword, setKeyword] = useState('')
+  const search = useDebouncedSearch(setPage)
+  const keyword = search.keyword
   const [statusId, setStatusId] = useState('')
   const [priorityId, setPriorityId] = useState('')
   const [assigneeUserId, setAssigneeUserId] = useState('')
@@ -49,25 +50,17 @@ export function TasksPage() {
   const priorities = prioritiesData?.data || []
   const members = membersData?.data || []
 
-  function handleSearchSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setPage(1)
-    setKeyword(keywordInput.trim())
-  }
-
   function handleFilterReset() {
-    setKeywordInput('')
-    setKeyword('')
+    search.clear()
     setStatusId('')
     setPriorityId('')
     setAssigneeUserId('')
-    setPage(1)
   }
 
   return (
     <div className="min-w-0 space-y-4">
       <section aria-label="Task list" className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
+        <form onSubmit={search.submit} className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
         <div className="mr-1 flex shrink-0 items-center gap-2">
           <ListTodo size={18} className="text-slate-500" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-slate-900">Tasks</h2>
@@ -75,8 +68,8 @@ export function TasksPage() {
         </div>
           <div className="relative flex w-[210px] min-w-0 max-w-full items-center">
             <Search size={16} className="pointer-events-none absolute left-3 text-slate-400" aria-hidden="true" />
-            <input aria-label="Search tasks" value={keywordInput} onChange={e => setKeywordInput(e.target.value)} placeholder="Search tasks..." className="h-9 w-full min-w-0 rounded-lg border border-slate-300 bg-white pl-9 pr-11 text-sm outline-none focus:border-blue-500" />
-            <button type="submit" aria-label="Search" title="Search" className="absolute right-1 grid h-7 w-7 place-items-center rounded-md text-slate-500 hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-blue-600"><ArrowRight size={16} /></button>
+            <input aria-label="Search tasks" value={search.input} onChange={e => search.setInput(e.target.value)} placeholder="Search tasks..." className="h-9 w-full min-w-0 rounded-lg border border-slate-300 bg-white pl-9 pr-11 text-sm outline-none focus:border-blue-500" />
+            {search.input && <button type="button" onClick={search.clear} aria-label="Clear search" className="absolute right-1 grid h-7 w-7 place-items-center rounded-md text-slate-500 hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-blue-600"><X size={16} /></button>}
           </div>
           <div className="contents">
             <div className="relative w-[150px] max-w-full">

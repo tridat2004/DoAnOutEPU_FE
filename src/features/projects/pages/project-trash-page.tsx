@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Loader2, RotateCcw, Search, Trash2 } from 'lucide-react'
+import { useDebouncedSearch } from '../../../lib/use-debounced-search'
 import { useAuthStore } from '../../auth/store/auth-store'
 import { useDeletedProjects, useRestoreProject } from '../hooks/use-projects'
 
 export function ProjectTrashPage() {
   const user = useAuthStore((state) => state.user)
   const [page, setPage] = useState(1)
-  const [keywordInput, setKeywordInput] = useState('')
-  const [keyword, setKeyword] = useState('')
+  const search = useDebouncedSearch(setPage)
+  const keyword = search.keyword
   const isAdmin = user?.systemRole === 'ADMIN'
   const { data, isLoading, isError } = useDeletedProjects(
     { page, limit: 10, keyword: keyword || undefined },
@@ -23,12 +24,6 @@ export function ProjectTrashPage() {
         Only system administrators can access project trash.
       </div>
     )
-  }
-
-  function handleSearch(event: React.FormEvent) {
-    event.preventDefault()
-    setPage(1)
-    setKeyword(keywordInput.trim())
   }
 
   async function handleRestore(projectId: string, name: string) {
@@ -53,10 +48,10 @@ export function ProjectTrashPage() {
           <p className="mt-1 text-sm text-slate-500">Review and restore deleted projects.</p>
         </div>
 
-        <form onSubmit={handleSearch} className="flex w-full gap-2 sm:max-w-md">
+        <form onSubmit={search.submit} className="flex w-full gap-2 sm:max-w-md">
           <input
-            value={keywordInput}
-            onChange={(event) => setKeywordInput(event.target.value)}
+            value={search.input}
+            onChange={(event) => search.setInput(event.target.value)}
             placeholder="Search name or project key"
             className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
           />

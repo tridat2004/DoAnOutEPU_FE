@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react'
-import { ArrowRight, Search, FolderKanban } from 'lucide-react'
+import { FolderKanban, Search, X } from 'lucide-react'
+import { useDebouncedSearch } from '../../../lib/use-debounced-search'
 import { BoardTile } from '../../projects/components/board-title'
 import { useProjects } from '../../projects/hooks/use-projects'
 
 export function WorkspaceBoardsPage() {
   const [page, setPage] = useState(1)
   const [sort, setSort] = useState('recent')
-  const [keywordInput, setKeywordInput] = useState('')
-  const [keyword, setKeyword] = useState('')
+  const search = useDebouncedSearch(setPage)
+  const keyword = search.keyword
 
   const { data, isLoading, isError } = useProjects({
     page,
@@ -20,19 +21,13 @@ export function WorkspaceBoardsPage() {
     : new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()), [data, sort])
   const meta = data?.meta
 
-  function handleSearchSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setPage(1)
-    setKeyword(keywordInput.trim())
-  }
-
   return (
     <div className="mx-auto max-w-[1480px] space-y-4">
 
       <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2 self-start rounded-lg bg-teal-50 px-3 py-2.5 text-sm font-semibold text-teal-900"><FolderKanban size={17} /> All projects {meta && <span className="rounded-md bg-white px-2 py-1 text-xs text-slate-600">{meta.total}</span>}</div>
-        <form onSubmit={handleSearchSubmit} className="flex min-w-0 flex-wrap gap-2">
-          <div className="relative min-w-0 flex-1 sm:w-64"><Search size={16} className="absolute left-3 top-3 text-slate-400" /><input aria-label="Search projects" value={keywordInput} onChange={(e) => setKeywordInput(e.target.value)} placeholder="Search projects" className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-10 text-sm outline-none" /><button type="submit" aria-label="Submit project search" className="absolute right-1 top-1 rounded-md p-2 text-slate-500 hover:bg-slate-200"><ArrowRight size={16} /></button></div>
+        <form onSubmit={search.submit} className="flex min-w-0 flex-wrap gap-2">
+          <div className="relative min-w-0 flex-1 sm:w-64"><Search size={16} className="absolute left-3 top-3 text-slate-400" /><input aria-label="Search projects" value={search.input} onChange={(e) => search.setInput(e.target.value)} placeholder="Search projects" className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-10 text-sm outline-none" />{search.input && <button type="button" onClick={search.clear} aria-label="Clear search" className="absolute right-1 top-1 rounded-md p-2 text-slate-500 hover:bg-slate-200"><X size={16} /></button>}</div>
           <select aria-label="Sort projects on this page" value={sort} onChange={(e) => setSort(e.target.value)} className="filter-select h-10 max-w-full rounded-lg border border-slate-200 bg-white pl-3 text-sm"><option value="recent">Recently active</option><option value="name">Name</option></select>
         </form>
       </div>

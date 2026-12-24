@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Loader2, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { useParams } from 'react-router-dom'
+import { useDebouncedSearch } from '../../../lib/use-debounced-search'
 import { useDeletedTasks, useRestoreTask } from '../hooks/use-tasks'
 
 export function TaskTrashPage() {
   const { projectId = '' } = useParams()
   const [page, setPage] = useState(1)
-  const [keywordInput, setKeywordInput] = useState('')
-  const [keyword, setKeyword] = useState('')
+  const search = useDebouncedSearch(setPage)
+  const keyword = search.keyword
 
   const { data, isLoading, isError } = useDeletedTasks(projectId, {
     page,
@@ -17,12 +18,6 @@ export function TaskTrashPage() {
   const restoreMutation = useRestoreTask(projectId)
   const tasks = useMemo(() => data?.data ?? [], [data])
   const meta = data?.meta
-
-  function handleSearch(event: React.FormEvent) {
-    event.preventDefault()
-    setPage(1)
-    setKeyword(keywordInput.trim())
-  }
 
   async function handleRestore(taskId: string, taskCode: string) {
     if (!window.confirm(`Restore ${taskCode}?`)) return
@@ -48,10 +43,10 @@ export function TaskTrashPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSearch} className="flex w-full gap-2 sm:max-w-md">
+        <form onSubmit={search.submit} className="flex w-full gap-2 sm:max-w-md">
           <input
-            value={keywordInput}
-            onChange={(event) => setKeywordInput(event.target.value)}
+            value={search.input}
+            onChange={(event) => search.setInput(event.target.value)}
             placeholder="Search deleted tasks"
             className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
           />

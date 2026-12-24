@@ -46,6 +46,8 @@ export function useTasks(
     return useQuery({
         queryKey: ['tasks', projectId, params],
         queryFn: () => getTasksApi(projectId!, params),
+        // Keep the list on screen while searching or paging, but never show another project's tasks.
+        placeholderData: (previous, query) => query?.queryKey[1] === projectId ? previous : undefined,
         enabled: !!projectId,
     })
 }
@@ -91,6 +93,8 @@ export function useDeletedTasks(projectId?: string, params?: DeletedTaskListPara
     return useQuery({
         queryKey: ['deleted-tasks', projectId, params],
         queryFn: () => getDeletedTasksApi(projectId!, params),
+        // Keep the list on screen while searching or paging, but never show another project's tasks.
+        placeholderData: (previous, query) => query?.queryKey[1] === projectId ? previous : undefined,
         enabled: Boolean(projectId),
     })
 }

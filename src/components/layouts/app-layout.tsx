@@ -25,10 +25,20 @@ import { NotificationDropdown } from '../../features/notifications/components/no
 import { useNotificationRealtime } from '../../features/notifications/hooks/use-notification-realtime'
 import { useUnreadNotificationCount } from '../../features/notifications/hooks/use-notifications'
 
+const SECTION_TITLES: Record<string, string> = {
+  '/hub/workspace-boards': 'Projects',
+  '/hub/members': 'People',
+  '/hub/activity': 'Activity',
+  '/hub/profile-display': 'Profile',
+  '/admin/users': 'Users',
+  '/admin/skills': 'Skill catalog',
+  '/admin/projects/trash': 'Deleted projects',
+}
+
 export function AppLayout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const sectionTitle = pathname === '/admin/users' ? 'Users' : pathname.startsWith('/projects/') ? 'Project workspace' : pathname.includes('members') ? 'People' : pathname.includes('activity') ? 'Activity' : pathname.includes('profile') ? 'Profile' : 'Projects'
+  const sectionTitle = pathname.startsWith('/projects/') ? 'Project workspace' : SECTION_TITLES[pathname] ?? 'Projects'
   const user = useAuthStore((state) => state.user)
   const clearAuth = useAuthStore((state) => state.clearAuth)
 
