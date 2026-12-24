@@ -49,6 +49,15 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   .workspace-canvas .text-slate-500 { color: CanvasText; }
 }
 
+/* @mention in comments, both while writing and when shown */
+.mention {
+  border-radius: 4px;
+  background: #d5f2eb;
+  padding: 1px 4px;
+  color: #126456;
+  font-weight: 600;
+}
+
 /* Live agent trace: each new step fades in */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(4px); }

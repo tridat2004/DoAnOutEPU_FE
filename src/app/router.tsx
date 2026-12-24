@@ -1,6 +1,8 @@
 import { AcceptInvitationPage } from '../features/profile/accept-invitation-page'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { LoginPage } from '../features/auth/pages/login-page'
+import { ForgotPasswordPage } from '../features/auth/pages/forgot-password-page'
+import { ResetPasswordPage } from '../features/auth/pages/reset-password-page'
 import { ProtectedRoute } from '../components/common/protected-route'
 import { GuestRoute } from '../components/common/guest-route'
 import { AppLayout } from '../components/layouts/app-layout'
@@ -27,10 +29,12 @@ export function AppRouter() {
   return (
     <Routes>
       <Route path="/invite" element={<AcceptInvitationPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/" element={<Navigate to="/hub/workspace-boards" replace />} />
 
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       </Route>
 
       <Route element={<ProtectedRoute />}>

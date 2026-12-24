@@ -9,7 +9,6 @@ import {
     type ReactNode,
 } from 'react'
 import { AssigneeSuggestions } from '../../ai/components/assignee-suggestions'
-import DOMPurify from 'dompurify'
 import {
     AlignLeft,
     CalendarDays,
@@ -37,6 +36,8 @@ import {
     useUpdateTask,
     useUpdateTaskComment,
 } from '../../tasks/hooks/use-tasks'
+import { stripHtml } from '../../tasks/comment-html'
+import { CommentContent } from '../../tasks/components/comment-content'
 import { TaskCommentEditor } from '../../tasks/components/task-comment-editor'
 import { AttachmentViewerModal } from '../../tasks/components/attachment-viewer-modal'
 import { useProjectDetail } from '../../projects/hooks/use-projects'
@@ -177,6 +178,7 @@ export function TaskDetailModal({
     const histories = historiesData?.data ?? []
     const taskAttachments = taskAttachmentsData?.data ?? []
     const members = membersData?.data ?? []
+    const mentionable = members.map((m) => m.user).filter((m) => m.id !== user?.id)
     const project = projectData?.data
     const roleCode = project?.myRole?.code.toLowerCase()
     const canDeleteTask = Boolean(
@@ -1090,6 +1092,7 @@ export function TaskDetailModal({
 
                                 {canComment && <>
                                 <TaskCommentEditor
+                                    members={mentionable}
                                     key={`new-comment-${commentEditorVersion}`}
                                     value={commentHtml}
                                     onChange={setCommentHtml}
@@ -1192,6 +1195,7 @@ export function TaskDetailModal({
                                                                 item.id ? (
                                                                 <div className="space-y-3">
                                                                     <TaskCommentEditor
+                                                                        members={mentionable}
                                                                         key={`edit-comment-${item.id}-${editingEditorVersion}`}
                                                                         value={
                                                                             editingCommentHtml
@@ -1241,14 +1245,7 @@ export function TaskDetailModal({
                                                                 </div>
                                                             ) : (
                                                                 <>
-                                                                    <div
-                                                                        className="prose prose-sm max-w-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm"
-                                                                        dangerouslySetInnerHTML={{
-                                                                            __html: DOMPurify.sanitize(
-                                                                                item.content,
-                                                                            ),
-                                                                        }}
-                                                                    />
+                                                                    <CommentContent html={item.content} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm" />
 
                                                                     {item.attachments &&
                                                                         item
@@ -1663,13 +1660,4 @@ function buildHistoryMessage(
     }
 
     return `updated ${fieldName}`
-}
-
-function stripHtml(html: string) {
-    if (typeof window === 'undefined') return html
-
-    const div = document.createElement('div')
-    div.innerHTML = html
-
-    return div.textContent || div.innerText || ''
 }

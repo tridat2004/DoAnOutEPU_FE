@@ -9,26 +9,33 @@ import { useProjectDetail } from '../../projects/hooks/use-projects'
 import {
   useCreateTaskComment,
   useDeleteTask,
+  useProjectMembersForTask,
   useTaskComments,
   useTaskDetail,
   useTaskHistories,
 } from '../hooks/use-tasks'
+import { stripHtml } from '../comment-html'
+import { CommentContent } from '../components/comment-content'
+import { TaskCommentEditor } from '../components/task-comment-editor'
 
 export function TaskDetailPage() {
   const { projectId = '', taskId = '' } = useParams()
   const navigate = useNavigate()
-  const [commentContent, setCommentContent] = useState('')
+  const [commentHtml, setCommentHtml] = useState('')
+  const [editorVersion, setEditorVersion] = useState(0) // a new key empties the editor after sending
   const user = useAuthStore((state) => state.user)
 
   const { data, isLoading, isError } = useTaskDetail(projectId, taskId)
   const { data: projectData } = useProjectDetail(projectId)
   const { data: commentsData } = useTaskComments(projectId, taskId)
+  const { data: membersData } = useProjectMembersForTask(projectId)
   const { data: historiesData } = useTaskHistories(projectId, taskId)
   const createCommentMutation = useCreateTaskComment(projectId, taskId)
   const deleteMutation = useDeleteTask(projectId)
 
   const task = data?.data
   const comments = commentsData?.data || []
+  const mentionable = (membersData?.data ?? []).map((m) => m.user).filter((m) => m.id !== user?.id)
   const histories = historiesData?.data || []
   const project = projectData?.data
   const roleCode = project?.myRole?.code.toLowerCase()
@@ -43,14 +50,15 @@ export function TaskDetailPage() {
   async function handleCommentSubmit(e: React.FormEvent) {
     e.preventDefault()
 
-    if (!commentContent.trim()) return
+    if (!stripHtml(commentHtml).trim()) return
 
     try {
       const formData = new FormData()
-      formData.append('content', commentContent.trim())
+      formData.append('content', commentHtml)
 
       await createCommentMutation.mutateAsync(formData)
-      setCommentContent('')
+      setCommentHtml('')
+      setEditorVersion((version) => version + 1)
     } catch {
       window.alert('Unable to create the comment.')
     }
@@ -152,18 +160,12 @@ export function TaskDetailPage() {
             <h2 className="text-xl font-semibold text-slate-900">Comments</h2>
 
             {project?.myPermissions?.includes('task.comment') && <form onSubmit={handleCommentSubmit} className="mt-5 space-y-3">
-              <textarea
-                value={commentContent}
-                onChange={(e) => setCommentContent(e.target.value)}
-                rows={4}
-                placeholder="Enter a comment..."
-                className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-slate-400"
-              />
+              <TaskCommentEditor key={editorVersion} value={commentHtml} onChange={setCommentHtml} members={mentionable} />
 
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  disabled={createCommentMutation.isPending}
+                  disabled={createCommentMutation.isPending || !stripHtml(commentHtml).trim()}
                   className="rounded-2xl bg-slate-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-60"
                 >
                   {createCommentMutation.isPending ? 'Sending...' : 'Post comment'}
@@ -192,9 +194,7 @@ export function TaskDetailPage() {
                     </div>
                   </div>
 
-                  <p className="mt-3 text-sm leading-6 text-slate-700">
-                    {comment.content}
-                  </p>
+                  <CommentContent html={comment.content} className="mt-3 text-sm leading-6 text-slate-700" />
                 </div>
               ))}
             </div>

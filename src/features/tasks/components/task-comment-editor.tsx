@@ -3,6 +3,7 @@ import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import Link from '@tiptap/extension-link'
 import Underline from '@tiptap/extension-underline'
+import Mention from '@tiptap/extension-mention'
 import {
   Bold,
   Italic,
@@ -13,18 +14,23 @@ import {
   Code,
   Quote,
 } from 'lucide-react'
+import { useMentionSuggestions, type MentionMember } from '../hooks/use-mention-suggestions'
 
 type Props = {
   value?: string
   onChange: (html: string) => void
   onAttachClick?: () => void
+  /** People who can be mentioned with @. */
+  members: MentionMember[]
 }
 
 export function TaskCommentEditor({
   value = '',
   onChange,
   onAttachClick,
+  members,
 }: Props) {
+  const { suggestion, list } = useMentionSuggestions(members)
   const editor = useEditor({
     extensions: [
       StarterKit,
@@ -33,8 +39,9 @@ export function TaskCommentEditor({
         openOnClick: false,
       }),
       Placeholder.configure({
-        placeholder: 'Write a comment...',
+        placeholder: 'Write a comment... Type @ to mention someone',
       }),
+      Mention.configure({ HTMLAttributes: { class: 'mention' }, suggestion }),
     ],
     content: value,
     immediatelyRender: false,
@@ -103,13 +110,14 @@ export function TaskCommentEditor({
           onClick={handleSetLink}
           icon={<LinkIcon size={16} />}
         />
-        <ToolbarButton
+        {onAttachClick && <ToolbarButton
           onClick={onAttachClick}
           icon={<Paperclip size={16} />}
-        />
+        />}
       </div>
 
       <EditorContent editor={editor} />
+      {list}
     </div>
   )
 }
