@@ -70,7 +70,7 @@ export function ProjectMembersPage() {
                   className="grid grid-cols-1 gap-3 px-4 py-4 md:grid-cols-12 md:items-center"
                 >
                   <div className="flex items-center gap-3 md:col-span-4">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-600 text-xs font-semibold text-white">{member.user.fullName.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">{member.user.fullName.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-900">{member.user.fullName}</p>
                       <p className="truncate text-xs text-slate-500">{member.user.email}</p>

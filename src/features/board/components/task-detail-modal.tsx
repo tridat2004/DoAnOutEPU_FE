@@ -12,7 +12,6 @@ import {
 import { AssigneeSuggestions } from '../../ai/components/assignee-suggestions'
 import {
     AlignLeft,
-    CalendarDays,
     Loader2,
     MessageSquare,
     Paperclip,
@@ -147,7 +146,6 @@ export function TaskDetailModal({
     const [descriptionDraft, setDescriptionDraft] = useState('')
     const [isEditingDescription, setIsEditingDescription] = useState(false)
     const [memberKeyword, setMemberKeyword] = useState('')
-    const [dueDateDraft, setDueDateDraft] = useState('')
     const [selectedStatusId, setSelectedStatusId] = useState('')
 
     const [commentSelectedFiles, setCommentSelectedFiles] = useState<File[]>([])
@@ -378,12 +376,6 @@ export function TaskDetailModal({
         setMemberKeyword('')
     }
 
-    async function handleSaveDueDate() {
-        if (!dueDateDraft) return
-
-        if (await attempt(updateTaskMutation.mutateAsync({ dueDate: dueDateDraft }))) setOpenMenu(null)
-    }
-
     async function handleStatusChange(statusId: string) {
         if (!taskId || !onChangeStatus) return
         if (statusId === currentStatusId) return
@@ -582,88 +574,11 @@ export function TaskDetailModal({
                                 </div>
 
                                 {canUpdateTask && <div className="mb-8 flex flex-wrap gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            setOpenMenu((prev) =>
-                                                prev === 'member'
-                                                    ? null
-                                                    : 'member',
-                                            )
-                                        }
-                                        className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition ${openMenu === 'member'
-                                                ? 'border-slate-700 bg-slate-700 text-white'
-                                                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                                            }`}
-                                    >
-                                        <Plus size={16} />
-                                        Add
-                                    </button>
-
-                                    <div className="relative">
-                                        <ModalActionButton
-                                            active={openMenu === 'date'}
-                                            icon={<CalendarDays size={16} />}
-                                            label="Dates"
-                                            onClick={() => {
-                                                setDueDateDraft(task.dueDate?.slice(0, 10) ?? '')
-                                                setOpenMenu((prev) => (prev === 'date' ? null : 'date'))
-                                            }}
-                                        />
-
-                                        {openMenu === 'date' && (
-                                            <PopoverCard
-                                                title="Dates"
-                                                onClose={() =>
-                                                    setOpenMenu(null)
-                                                }
-                                            >
-                                                <div className="space-y-3">
-                                                    <div>
-                                                        <label className="mb-1 block text-xs font-semibold text-slate-500">
-                                                            Due date
-                                                        </label>
-                                                        <input
-                                                            type="date"
-                                                            value={
-                                                                dueDateDraft
-                                                            }
-                                                            onChange={(e) =>
-                                                                setDueDateDraft(
-                                                                    e.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
-                                                        />
-                                                    </div>
-
-
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            void handleSaveDueDate()
-                                                        }
-                                                        disabled={
-                                                            !dueDateDraft ||
-                                                            updateTaskMutation.isPending
-                                                        }
-                                                        className="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-                                                    >
-                                                        {updateTaskMutation.isPending
-                                                            ? 'Saving...'
-                                                            : 'Save'}
-                                                    </button>
-                                                </div>
-                                            </PopoverCard>
-                                        )}
-                                    </div>
-
                                     <div className="relative">
                                         <ModalActionButton
                                             active={openMenu === 'member'}
                                             icon={<UserPlus size={16} />}
-                                            label="Members"
+                                            label="Assign"
                                             onClick={() =>
                                                 setOpenMenu((prev) =>
                                                     prev === 'member'
@@ -675,7 +590,7 @@ export function TaskDetailModal({
 
                                         {openMenu === 'member' && (
                                             <PopoverCard
-                                                title="Members"
+                                                title="Assign to"
                                                 onClose={() =>
                                                     setOpenMenu(null)
                                                 }
@@ -778,7 +693,7 @@ export function TaskDetailModal({
 
                                 <section className="mb-8">
                                     <h3 className="mb-3 text-sm font-semibold text-slate-700">
-                                        Members
+                                        Assignee
                                     </h3>
 
                                     <div className="flex items-center gap-2">
@@ -799,6 +714,7 @@ export function TaskDetailModal({
                                             </div>
                                         )}
 
+                                        <span className="text-sm font-medium text-slate-800">{task.assignee?.fullName ?? 'Unassigned'}</span>
                                         {canUpdateTask && <button
                                             type="button"
                                             onClick={() =>
@@ -1519,7 +1435,7 @@ function Avatar({
 
     return (
         <div
-            className={`flex ${sizeClass} items-center justify-center rounded-full bg-green-600 font-semibold text-white`}
+            className={`flex ${sizeClass} items-center justify-center rounded-full bg-blue-600 font-semibold text-white`}
         >
             {getInitials(fullName)}
         </div>

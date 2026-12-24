@@ -2,13 +2,8 @@ import { Sparkles } from 'lucide-react'
 import { CSS } from '@dnd-kit/utilities'
 import { useSortable } from '@dnd-kit/sortable'
 import type { BoardTaskItem } from '../api/board.api'
+import { priorityColor } from '../../../lib/priority-colors'
 import { isOverdue, parseDueDate } from '../../../lib/due-date'
-
-const PRIORITY_COLORS: Record<string, string> = {
-  urgent: 'bg-red-100 text-red-800',
-  high: 'bg-orange-100 text-orange-800',
-  medium: 'bg-amber-100 text-amber-800',
-}
 
 type Props = {
   task: BoardTaskItem
@@ -39,14 +34,13 @@ export function TaskBoardCard({ task, onOpen, onSuggest, completed = false }: Pr
   }
 
   const overdue = !completed && task.dueDate && isOverdue(task.dueDate)
-  const priorityColor = PRIORITY_COLORS[task.priority?.code ?? ''] ?? 'bg-slate-100 text-slate-600'
 
   return (
     <article ref={setNodeRef} style={style} className={`rounded-lg border border-slate-200 bg-white p-3 shadow-sm ${isDragging ? 'opacity-60' : ''}`}>
       <div {...attributes} {...listeners} aria-label={`Move ${task.taskCode}`} className="mb-2 cursor-grab text-xs text-slate-500 active:cursor-grabbing">{task.taskCode}</div>
       <button type="button" onClick={() => onOpen?.(task)} className={`w-full text-left text-sm font-medium text-slate-900 hover:text-blue-600 ${completed ? 'line-through text-slate-500' : ''}`}>{task.title}</button>
       <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
-        {!completed && task.priority && <span className={`rounded px-1.5 py-0.5 font-medium ${priorityColor}`}>{task.priority.name}</span>}
+        {!completed && task.priority && <span className={`rounded px-1.5 py-0.5 font-medium ${priorityColor(task.priority.code)}`}>{task.priority.name}</span>}
         {task.dueDate && <span className={overdue ? 'rounded bg-red-50 px-1.5 py-0.5 text-red-700' : ''}>
           {overdue ? 'Overdue' : 'Due'} {parseDueDate(task.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
         </span>}

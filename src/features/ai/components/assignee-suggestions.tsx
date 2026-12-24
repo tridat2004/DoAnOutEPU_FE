@@ -14,6 +14,7 @@ function errorMessage(error: unknown) {
   if (isAxiosError(error) && error.response?.data?.error === 'AI_NO_CANDIDATES') return 'Add an active project member with permission to update tasks before requesting suggestions.'
   if (isAxiosError(error) && error.response?.data?.error === 'CAPACITY_OVERLOAD') return error.response.data.message
   if (status === 409) return 'The task or eligible members changed. Recalculate suggestions before assigning.'
+  if (status === 429) return 'Too many AI requests. Wait a minute and try again.'
   if (status === 403) return 'You do not have permission to assign tasks in this project.'
   if (status === 404) return 'This task or project is no longer available.'
   if (status === 504) return 'Suggestions took too long. Please try again.'
@@ -92,7 +93,7 @@ function CandidateCard({ candidate, byAi, best, assigned, pending, onAssign }: {
   const score = Math.round(Math.min(1, Math.max(0, candidate.finalScore)) * 100)
   return <article className={`min-w-0 rounded-xl border p-3 ${best ? 'border-teal-600 ring-1 ring-teal-600' : 'border-slate-200'}`}>
     <div className="flex flex-wrap items-center gap-2">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-600 text-sm font-bold text-white">{candidate.fullName.split(' ').map(name => name[0]).slice(0, 2).join('')}</span>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">{candidate.fullName.split(' ').map(name => name[0]).slice(0, 2).join('')}</span>
       <div className="min-w-0 flex-1"><h4 className="break-words text-base font-semibold text-slate-800">{candidate.fullName}</h4><p className="text-sm text-slate-500">{candidate.role} / {candidate.openTasksCount} open tasks</p></div>
       <strong className="text-sm text-teal-700">Match {score}%</strong>
     </div>

@@ -1,3 +1,4 @@
+import { apiErrorCode, profileError } from '../../profile/profile.api'
 import { CapacitySummary } from '../../capacity/capacity-panel'
 import { useParams } from 'react-router-dom'
 import {
@@ -11,8 +12,8 @@ export function ProjectSummaryPage() {
   const { projectId = '' } = useParams()
 
   const { data: dashboardData, isLoading, isError } = useProjectDashboard(projectId)
-  const { data: aiSummaryData, refetch: generateSummary, isFetching: generatingSummary, isError: summaryError } = useAiProjectSummary(projectId, false)
-  const { data: aiRiskData, refetch: generateRisk, isFetching: generatingRisk, isError: riskError } = useAiProjectRiskSummary(projectId, false)
+  const { data: aiSummaryData, refetch: generateSummary, isFetching: generatingSummary, error: summaryError } = useAiProjectSummary(projectId, false)
+  const { data: aiRiskData, refetch: generateRisk, isFetching: generatingRisk, error: riskError } = useAiProjectRiskSummary(projectId, false)
 
   const dashboard = dashboardData?.data
   const aiSummary = aiSummaryData?.data
@@ -76,7 +77,7 @@ export function ProjectSummaryPage() {
               <h2 className="text-base font-semibold text-slate-900">AI project summary</h2>
               <button onClick={() => void generateSummary()} disabled={generatingSummary} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold disabled:opacity-50">{generatingSummary ? 'Generating...' : 'Generate'}</button>
             </div>
-            {summaryError && <p role="alert" className="mt-3 text-sm text-red-600">Unable to generate the summary. Please try again.</p>}
+            {summaryError && <p role="alert" className="mt-3 text-sm text-red-600">{aiError(summaryError, 'Unable to generate the summary. Please try again.')}</p>}
 
             {aiSummary ? (
               <div className="mt-4 space-y-4">
@@ -132,7 +133,7 @@ export function ProjectSummaryPage() {
               <h2 className="text-base font-semibold text-slate-900">AI risk summary</h2>
               <button onClick={() => void generateRisk()} disabled={generatingRisk} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold disabled:opacity-50">{generatingRisk ? 'Generating...' : 'Generate'}</button>
             </div>
-            {riskError && <p role="alert" className="mt-3 text-sm text-red-600">Unable to generate the risk summary. Please try again.</p>}
+            {riskError && <p role="alert" className="mt-3 text-sm text-red-600">{aiError(riskError, 'Unable to generate the risk summary. Please try again.')}</p>}
 
             {aiRisk ? (
               <div className="mt-4 space-y-4">
@@ -249,4 +250,9 @@ function BadgeTone({ value }: { value: 'good' | 'medium' | 'at_risk' }) {
       {value.replace('_', ' ')}
     </span>
   )
+}
+
+/** Says so when the person has reached the AI limit; waiting is what helps then. */
+function aiError(error: unknown, fallback: string) {
+  return apiErrorCode(error) === 'TOO_MANY_AI_REQUESTS' ? profileError(error) : fallback
 }

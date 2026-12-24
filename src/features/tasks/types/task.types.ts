@@ -14,6 +14,7 @@ export interface TaskMetaItem {
 }
 
 export type TaskStatusItem = TaskMetaItem & {
+  isDone?: boolean
   color?: string | null
   position?: number
 }

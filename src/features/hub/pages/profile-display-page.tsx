@@ -39,7 +39,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
   const validHours = hours !== '' && Number.isInteger(Number(hours)) && Number(hours) >= 0 && Number(hours) <= 168
   return <form onSubmit={e => { e.preventDefault(); setSaved(true); save.mutate() }} className="grid min-w-0 gap-6 lg:grid-cols-12">
     <fieldset disabled={save.isPending} className="col-span-full flex min-w-0 flex-wrap items-center gap-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-8">
-      <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-emerald-600 text-2xl font-semibold text-white">{name.trim()[0]?.toUpperCase() || 'U'}</span>
+      <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-blue-600 text-2xl font-semibold text-white">{name.trim()[0]?.toUpperCase() || 'U'}</span>
       <label className="min-w-0 flex-1 basis-60 text-sm font-medium text-slate-600">Display name<input required maxLength={150} value={name} onChange={e => setName(e.target.value)} className={`mt-2 ${field}`} /></label>
       <label className="min-w-0 flex-1 basis-60 text-sm font-medium text-slate-600">Email<input readOnly value={profile.email} className={`mt-2 ${field} !bg-slate-50 text-slate-500`} /></label>
     </fieldset>

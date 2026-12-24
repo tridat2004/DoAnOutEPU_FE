@@ -53,7 +53,7 @@ export function TaskTrashPage() {
           <button
             type="submit"
             title="Search"
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white"
           >
             <Search size={17} />
           </button>

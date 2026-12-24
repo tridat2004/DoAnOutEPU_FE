@@ -1,3 +1,5 @@
+import type { BoardColumnPayload } from '../api/board.api'
+import { ColumnDialog } from '../components/column-dialog'
 import { parseDueDate, startOfDay } from '../../../lib/due-date'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AxiosError } from 'axios'
@@ -55,6 +57,7 @@ export function ProjectBoardPage() {
   const createBoardMutation = useCreateBoard(projectId)
   const updateBoardMutation = useUpdateBoard(projectId)
   const deleteBoardMutation = useDeleteBoard(projectId)
+  const [columnDialog, setColumnDialog] = useState<BoardColumn | 'new' | null>(null)
   const createColumnMutation = useCreateBoardColumn(projectId)
   const updateColumnMutation = useUpdateBoardColumn(projectId)
   const reorderColumnsMutation = useReorderBoardColumns(projectId)
@@ -400,55 +403,12 @@ export function ProjectBoardPage() {
     }
   }
 
-  async function handleCreateColumn() {
-    if (!board) return
-    const name = window.prompt('New column name')?.trim()
-    if (!name) return
-    const color = window.prompt('Column color (hex)', '#64748B')?.trim() || '#64748B'
-    const limitInput = window.prompt('WIP limit (leave blank for no limit)', '')?.trim()
-    if (limitInput === undefined) return
-    const wipLimit = limitInput ? Number(limitInput) : undefined
-    if (wipLimit !== undefined && (!Number.isInteger(wipLimit) || wipLimit < 1)) {
-      window.alert('WIP limit must be a whole number greater than 0')
-      return
-    }
-
-    try {
-      await createColumnMutation.mutateAsync({
-        boardId: board.board.id,
-        payload: { name, color, wipLimit },
-      })
-    } catch (error: unknown) {
-      window.alert(getApiErrorMessage(error, 'Unable to create the column'))
-    }
-  }
-
-  async function handleEditColumn(column: BoardColumn) {
-    if (!board) return
-    const name = window.prompt('Column name', column.name)?.trim()
-    if (!name) return
-    const color = window.prompt('Column color (hex)', column.color ?? '#64748B')?.trim()
-    if (!color) return
-    const limitInput = window.prompt(
-      'WIP limit (leave blank for no limit)',
-      column.wipLimit?.toString() ?? '',
-    )?.trim()
-    if (limitInput === undefined) return
-    const wipLimit = limitInput ? Number(limitInput) : null
-    if (wipLimit !== null && (!Number.isInteger(wipLimit) || wipLimit < 1)) {
-      window.alert('WIP limit must be a whole number greater than 0')
-      return
-    }
-
-    try {
-      await updateColumnMutation.mutateAsync({
-        boardId: board.board.id,
-        columnId: column.id,
-        payload: { name, color, wipLimit },
-      })
-    } catch (error: unknown) {
-      window.alert(getApiErrorMessage(error, 'Unable to update the column'))
-    }
+  async function handleSaveColumn(payload: BoardColumnPayload) {
+    if (!board || !columnDialog) return
+    const boardId = board.board.id
+    await (columnDialog === 'new'
+      ? createColumnMutation.mutateAsync({ boardId, payload })
+      : updateColumnMutation.mutateAsync({ boardId, columnId: columnDialog.id, payload }))
   }
 
   async function handleDeleteColumn(column: BoardColumn) {
@@ -511,10 +471,10 @@ export function ProjectBoardPage() {
               <>
                 <button
                   type="button"
-                  onClick={() => void handleCreateColumn()}
+                  onClick={() => setColumnDialog('new')}
                   aria-label="Add column"
                   title="Add column"
-                  className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-slate-900 focus-visible:outline-offset-2"
+                  className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-900 focus-visible:outline-offset-2"
                 >
                   <Plus size={16} />
                   <span className="hidden sm:inline">Add column</span>
@@ -581,7 +541,7 @@ export function ProjectBoardPage() {
               onSuggest={canAssign ? (task) => setSuggestionTaskId(task.id) : undefined}
               onQuickCreateTask={canCreateTask ? handleQuickCreateTask : undefined}
               onOpenTask={handleOpenTask}
-              onEdit={(item) => void handleEditColumn(item)}
+              onEdit={setColumnDialog}
               onDelete={(item) => void handleDeleteColumn(item)}
               onMove={(item, direction) => void handleMoveColumn(item, direction)}
             />
@@ -602,6 +562,7 @@ export function ProjectBoardPage() {
         </DragOverlay>
       </DndContext>
 
+      {columnDialog && <ColumnDialog column={columnDialog === 'new' ? undefined : columnDialog} onSave={handleSaveColumn} onClose={() => setColumnDialog(null)} />}
       {planOpen && <SprintPlanDialog projectId={projectId} tasks={localColumns.filter((column) => !column.isDone).flatMap((column) => column.tasks)} onClose={() => setPlanOpen(false)} />}
       {suggestionTaskId !== null && <AssignmentDialog projectId={projectId} tasks={localColumns.flatMap((column) => column.tasks)} initialTaskId={suggestionTaskId || undefined} onClose={() => setSuggestionTaskId(null)} />}
       <TaskDetailModal

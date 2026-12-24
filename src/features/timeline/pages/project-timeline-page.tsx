@@ -96,7 +96,7 @@ export function ProjectTimelinePage() {
   }, [isExpanded])
 
   // Anchor the view on the current week so active work is visible on open; Prev/Next reach older or later tasks.
-  const naturalStartDate = useMemo(() => startOfWeek(addDays(new Date(), -7)), [])
+  const naturalStartDate = useMemo(() => startOfWeek(new Date()), [])
 
   const bounds = useMemo(() => {
     const start = addDays(naturalStartDate, offsetDays)
@@ -263,7 +263,7 @@ export function ProjectTimelinePage() {
   }
 
   function handleToday() {
-    const todayStart = startOfWeek(addDays(new Date(), -7))
+    const todayStart = startOfWeek(new Date())
     const diff = dayDiff(naturalStartDate, todayStart)
 
     setOffsetDays(diff)
@@ -437,7 +437,7 @@ export function ProjectTimelinePage() {
                       onClick={() => handleChangeViewMode(mode)}
                       className={`rounded-lg px-3 py-2 text-sm font-semibold ${
                         viewMode === mode
-                          ? 'bg-slate-950 text-white shadow-sm'
+                          ? 'bg-blue-50 text-blue-700'
                           : 'text-slate-600 hover:bg-slate-100'
                       }`}
                     >
@@ -719,14 +719,6 @@ function TimelineRow({
           />
 
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <span
-              className={`text-sm ${
-                isDone ? 'text-slate-300' : 'text-violet-500'
-              }`}
-            >
-              ⚡
-            </span>
-
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-2">
                 <span
@@ -761,8 +753,9 @@ function TimelineRow({
                 className={`h-7 max-w-[150px] appearance-none rounded pl-2 pr-7 text-[10px] font-bold uppercase outline-none transition disabled:cursor-not-allowed ${
                   isDone
                     ? 'bg-slate-100 text-slate-400 line-through'
-                    : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                    : 'hover:brightness-95'
                 }`}
+                style={isDone ? undefined : statusTint(getBarColor(item))}
                 title={
                   isDone
                     ? 'Completed tasks cannot be edited'
@@ -781,12 +774,12 @@ function TimelineRow({
               {isUpdatingStatus ? (
                 <Loader2
                   size={12}
-                  className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 animate-spin text-emerald-700"
+                  className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 animate-spin text-slate-600"
                 />
               ) : (
                 <span
                   className={`pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] ${
-                    isDone ? 'text-slate-400' : 'text-emerald-700'
+                    isDone ? 'text-slate-400' : 'text-slate-600'
                   }`}
                 >
                   ▾
@@ -907,6 +900,14 @@ function getBarColor(item: TimelineItem) {
   }
 
   return '#0f172a'
+}
+
+/** The status colour, light behind and dark enough in front to read. */
+function statusTint(color: string) {
+  return {
+    backgroundColor: `color-mix(in srgb, ${color} 18%, white)`,
+    color: `color-mix(in srgb, ${color} 60%, black)`,
+  }
 }
 
 function isDoneStatus(status?: TimelineStatus | null) {

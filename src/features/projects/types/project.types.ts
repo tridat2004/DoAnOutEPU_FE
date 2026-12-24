@@ -30,6 +30,8 @@ export interface ProjectItem{
     endDate?: string | null
     status?: ProjectStatus
     archivedAt?: string | null
+    /** Only in the project list. */
+    taskProgress?: { total: number; done: number; overdue: number }
     myRole?: {
         id: string | null
         code: string

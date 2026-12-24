@@ -8,7 +8,7 @@ import { useAuthStore } from '../auth/store/auth-store'
 /** Lists with more skills than this get a filter box. */
 const FILTER_FROM = 8
 
-export function SkillPicker({ value, onChange, disabled = false, max = 50, allowCreate = true, comfortable = false, showAdd = true }: { value: SkillChoice[]; onChange: (skills: SkillChoice[]) => void; disabled?: boolean; max?: number; allowCreate?: boolean; comfortable?: boolean; showAdd?: boolean }) {
+export function SkillPicker({ value, onChange, disabled = false, max = 50, allowCreate = true, comfortable = false, showAdd = true, title = 'Your skills' }: { value: SkillChoice[]; onChange: (skills: SkillChoice[]) => void; disabled?: boolean; max?: number; allowCreate?: boolean; comfortable?: boolean; showAdd?: boolean; title?: string }) {
   const searchId = useId()
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
@@ -67,7 +67,7 @@ export function SkillPicker({ value, onChange, disabled = false, max = 50, allow
 
     {value.length > 0 && <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-slate-800">Your skills <span className="font-normal text-slate-400">({value.length})</span></h3>
+        <h3 className="text-sm font-semibold text-slate-800">{title} <span className="font-normal text-slate-400">({value.length})</span></h3>
         {value.length > FILTER_FROM && <label className="relative block w-44 sm:w-56">
           <span className="sr-only">Filter your skills</span>
           <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />

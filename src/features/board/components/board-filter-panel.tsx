@@ -182,7 +182,7 @@ export function BoardFilterPanel({
                         className="h-4 w-4 rounded border-slate-300"
                       />
 
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
                         {member.fullName.charAt(0).toUpperCase()}
                       </div>
 
