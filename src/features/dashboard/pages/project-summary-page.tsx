@@ -5,6 +5,7 @@ import {
   useAiProjectSummary,
   useProjectDashboard,
 } from '../hooks/use-dashboard'
+import { PriorityChart, StatusChart, WorkloadChart } from '../components/summary-charts'
 
 export function ProjectSummaryPage() {
   const { projectId = '' } = useParams()
@@ -68,6 +69,11 @@ export function ProjectSummaryPage() {
         />
       </section>
 
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <StatusChart items={dashboard.taskSummary.byStatus} total={dashboard.taskSummary.totalTasks} />
+        <PriorityChart items={dashboard.prioritySummary} total={dashboard.taskSummary.totalTasks} />
+      </section>
+
       <CapacitySummary projectId={projectId} />
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="contents">
@@ -121,25 +127,8 @@ export function ProjectSummaryPage() {
             )}
           </div>
 
-          <div className="order-3 rounded-xl border border-slate-200 bg-white p-4">
-            <h2 className="text-base font-semibold text-slate-900">Workload</h2>
-
-            <div className="mt-5 space-y-3">
-              {dashboard.workloadSummary.map((item) => (
-                <div
-                  key={item.memberId}
-                  className="py-1"
-                >
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <p className="font-medium text-slate-900">{item.user.fullName}</p>
-                    <p className="text-slate-500">{item.workload.openTasks} open</p>
-                  </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
-                    <div className="h-full rounded-full bg-blue-600" style={{ width: `${Math.min(100, item.workload.openTasks / Math.max(1, dashboard.taskSummary.totalTasks) * 100)}%` }} />
-                  </div>
-                </div>
-              ))}
-            </div>
+          <div className="order-3 min-w-0">
+            <WorkloadChart items={dashboard.workloadSummary} />
           </div>
         </div>
 
