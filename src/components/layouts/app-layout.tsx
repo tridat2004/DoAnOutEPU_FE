@@ -12,6 +12,7 @@ import {
   Sparkles,
   Trash2,
   User,
+  UserCog,
   Users,
 } from 'lucide-react'
 
@@ -25,7 +26,7 @@ import { useUnreadNotificationCount } from '../../features/notifications/hooks/u
 export function AppLayout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const sectionTitle = pathname.startsWith('/projects/') ? 'Project workspace' : pathname.includes('members') ? 'People' : pathname.includes('activity') ? 'Activity' : pathname.includes('profile') ? 'Profile' : 'Projects'
+  const sectionTitle = pathname === '/admin/users' ? 'Users' : pathname.startsWith('/projects/') ? 'Project workspace' : pathname.includes('members') ? 'People' : pathname.includes('activity') ? 'Activity' : pathname.includes('profile') ? 'Profile' : 'Projects'
   const user = useAuthStore((state) => state.user)
   const clearAuth = useAuthStore((state) => state.clearAuth)
 
@@ -141,6 +142,7 @@ export function AppLayout() {
             </nav>
             {user?.systemRole === 'ADMIN' && (
               <div className="mt-auto pt-8">
+                <SidebarLink to="/admin/users" label="Users" icon={<UserCog size={18} />} collapsed={sidebarCollapsed} />
                 <SidebarLink to="/admin/skills" label="Skill catalog" icon={<Sparkles size={18} />} collapsed={sidebarCollapsed} />
                 <SidebarLink to="/admin/projects/trash" label="Deleted projects" icon={<Trash2 size={18} />} collapsed={sidebarCollapsed} />
               </div>
