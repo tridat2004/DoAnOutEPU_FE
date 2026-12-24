@@ -9,13 +9,22 @@ import {
   Search,
   Users,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import {
   useTimeline,
   useUpdateTimelineTaskStatus,
 } from '../hooks/use-timeline'
 import type { TimelineItem, TimelineStatus } from '../api/timeline.api'
+import {
+  addDays,
+  getItemRange,
+  periodStartForEarlier,
+  periodStartForLater,
+  splitByPeriod,
+  startOfDay,
+  startOfWeek,
+} from '../timeline-range'
 
 type ViewMode = 'weeks' | 'months' | 'quarters'
 
@@ -58,6 +67,7 @@ export function ProjectTimelinePage() {
   const [selectedStatusId, setSelectedStatusId] = useState('')
   const [offsetDays, setOffsetDays] = useState(0)
   const [isExpanded, setIsExpanded] = useState(false)
+  const scrollRef = useRef<HTMLDivElement>(null)
 
   const [updatingStatusTaskId, setUpdatingStatusTaskId] = useState<
     string | null
@@ -203,21 +213,11 @@ export function ProjectTimelinePage() {
     optimisticStatusByTaskId,
   ])
 
-  const visibleItems = useMemo(() => {
-    return filteredItems.filter((item) => {
-      const start = safeDate(item.startDate)
-      const end = item.dueDate ? safeDate(item.dueDate) : start
-
-      if (!start) return false
-
-      const realEnd = end || start
-
-      return (
-        startOfDay(realEnd) >= bounds.start &&
-        startOfDay(start) <= bounds.end
-      )
-    })
-  }, [filteredItems, bounds])
+  const {
+    visible: visibleItems,
+    earlier,
+    later,
+  } = useMemo(() => splitByPeriod(filteredItems, bounds), [filteredItems, bounds])
 
   const todayIndex = useMemo(() => {
     const today = startOfDay(new Date())
@@ -267,6 +267,11 @@ export function ProjectTimelinePage() {
     const diff = dayDiff(naturalStartDate, todayStart)
 
     setOffsetDays(diff)
+  }
+
+  function showPeriodFrom(start: Date) {
+    setOffsetDays(dayDiff(naturalStartDate, start))
+    scrollRef.current?.scrollTo({ left: 0, top: 0 })
   }
 
   function handleChangeViewMode(mode: ViewMode) {
@@ -336,8 +341,8 @@ export function ProjectTimelinePage() {
       >
         {/* Toolbar */}
         <div className="shrink-0 border-b border-slate-200 bg-white px-5 py-3">
-          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex flex-wrap items-center gap-3 xl:flex-nowrap">
+          <div className="flex flex-col gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
+            <div className="flex flex-wrap items-center gap-3 2xl:flex-nowrap">
               <div className="relative">
                 <Search
                   size={16}
@@ -397,7 +402,7 @@ export function ProjectTimelinePage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
+            <div className="flex flex-wrap items-center gap-2 2xl:flex-nowrap">
               <button
                 type="button"
                 onClick={handlePrevious}
@@ -455,8 +460,32 @@ export function ProjectTimelinePage() {
           </div>
         </div>
 
+        {(earlier.length > 0 || later.length > 0) && (
+          <div
+            role="status"
+            className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-sm text-amber-900"
+          >
+            {earlier.length > 0 && (
+              <HiddenTasksNote
+                text={`${countTasks(earlier.length)} before this period`}
+                action="Show earlier"
+                onClick={() => showPeriodFrom(periodStartForEarlier(earlier, config.days))}
+              />
+            )}
+
+            {later.length > 0 && (
+              <HiddenTasksNote
+                text={`${countTasks(later.length)} after this period`}
+                action="Show later"
+                onClick={() => showPeriodFrom(periodStartForLater(later))}
+              />
+            )}
+          </div>
+        )}
+
         {/* Timeline */}
         <div
+          ref={scrollRef}
           className={`overflow-auto bg-white ${isExpanded ? 'min-h-0 flex-1' : ''}`}
           style={{
             height: isExpanded ? undefined : 'clamp(360px, calc(100dvh - 310px), 660px)',
@@ -481,7 +510,9 @@ export function ProjectTimelinePage() {
                     </p>
 
                     <p className="mt-1 text-sm font-bold text-slate-900">
-                      {visibleItems.length} tasks
+                      {visibleItems.length === filteredItems.length
+                        ? countTasks(visibleItems.length)
+                        : `${visibleItems.length} of ${countTasks(filteredItems.length)}`}
                     </p>
                   </div>
                 </div>
@@ -570,10 +601,16 @@ export function ProjectTimelinePage() {
                   />
 
                   <div
-                    className="flex h-[220px] items-center justify-center text-sm text-slate-500"
+                    className="flex h-[220px] items-center text-sm text-slate-500"
                     style={{ width: totalTimelineWidth }}
                   >
-                    No matching tasks to display on the timeline.
+                    <p className="sticky" style={{ left: LEFT_WIDTH + 24 }}>
+                      {items.length === 0
+                        ? 'This project has no tasks yet.'
+                        : filteredItems.length === 0
+                          ? 'No tasks match your search or filters.'
+                          : 'No tasks scheduled in this period.'}
+                    </p>
                   </div>
                 </div>
               ) : (
@@ -609,6 +646,33 @@ export function ProjectTimelinePage() {
         </div>
       </div>
     </div>
+  )
+}
+
+function countTasks(count: number) {
+  return `${count} ${count === 1 ? 'task' : 'tasks'}`
+}
+
+function HiddenTasksNote({
+  text,
+  action,
+  onClick,
+}: {
+  text: string
+  action: string
+  onClick: () => void
+}) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      {text}
+      <button
+        type="button"
+        onClick={onClick}
+        className="rounded-md border border-amber-300 bg-white px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+      >
+        {action}
+      </button>
+    </span>
   )
 }
 
@@ -801,13 +865,11 @@ function getTimelineBar(
   boundsStart: Date,
   boundsEnd: Date,
 ) {
-  const start = safeDate(item.startDate)
-  const end = item.dueDate ? safeDate(item.dueDate) : start
+  const range = getItemRange(item)
 
-  if (!start) return null
+  if (!range) return null
 
-  const realStart = startOfDay(start)
-  const realEnd = startOfDay(end || start)
+  const { start: realStart, end: realEnd } = range
 
   const clampedStart = realStart < boundsStart ? boundsStart : realStart
   const clampedEnd = realEnd > boundsEnd ? boundsEnd : realEnd
@@ -863,42 +925,6 @@ function isDoneStatus(status?: TimelineStatus | null) {
     name === 'completed' ||
     name.includes('hoàn thành')
   )
-}
-
-function safeDate(value?: string | null) {
-  if (!value) return null
-
-  const date = new Date(value)
-
-  if (Number.isNaN(date.getTime())) {
-    return null
-  }
-
-  return date
-}
-
-function startOfDay(date: Date) {
-  const d = new Date(date)
-  d.setHours(0, 0, 0, 0)
-
-  return d
-}
-
-function startOfWeek(date: Date) {
-  const d = startOfDay(date)
-  const day = d.getDay()
-  const diff = day === 0 ? -6 : 1 - day
-
-  d.setDate(d.getDate() + diff)
-
-  return d
-}
-
-function addDays(date: Date, days: number) {
-  const d = new Date(date)
-  d.setDate(d.getDate() + days)
-
-  return d
 }
 
 function dayDiff(from: Date, to: Date) {
