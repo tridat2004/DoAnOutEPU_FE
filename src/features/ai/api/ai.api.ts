@@ -13,7 +13,12 @@ export type AssigneeCandidate = {
   reasonText: string
   scoreBreakdownJson: Record<string, number>
   missingEvidence: string[]
+  /** Main concern written by the AI; empty when it sees none. */
+  risk?: string
 }
+export const AI_RANKING = 'ai-v1'
+/** Used when the AI is unavailable. */
+export const RULE_RANKING = 'catalog-v2'
 export type AssigneeRecommendation = {
   recommendationId: string
   generatedAt: string
