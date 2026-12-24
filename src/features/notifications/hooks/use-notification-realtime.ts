@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { getNotificationSocket } from '../../../lib/socket'
+import { getMeApi } from '../../auth/api/auth.api'
 import type {
   NotificationItem,
   NotificationListResponse,
@@ -221,6 +222,19 @@ export function useNotificationRealtime() {
       markAllAsReadInCache()
     }
 
+    // The server refuses a socket whose access token has expired, and socket.io does not retry after that.
+    // Any API call renews the token, so renew once and connect again; stop if that fails (signed out).
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    function handleDisconnect(reason: string) {
+      if (reason !== 'io server disconnect') return
+      clearTimeout(retryTimer)
+      retryTimer = setTimeout(() => {
+        getMeApi().then(() => { if (!disposed) socket.connect() }, () => undefined)
+      }, 5000)
+    }
+    let disposed = false
+
+    socket.on('disconnect', handleDisconnect)
     socket.on('notification:connected', handleConnected)
     socket.on('notification:new', handleNewNotification)
     socket.on('notification:unreadCount', handleUnreadCount)
@@ -229,6 +243,11 @@ export function useNotificationRealtime() {
     socket.on('notification:read-all', handleReadAll)
 
     return () => {
+      disposed = true
+      clearTimeout(retryTimer)
+      socket.off('disconnect', handleDisconnect)
+      // The socket belongs to the signed-in user; the next one must open their own.
+      socket.disconnect()
       socket.off('notification:connected', handleConnected)
       socket.off('notification:new', handleNewNotification)
       socket.off('notification:unreadCount', handleUnreadCount)

@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Loader2, Search, UserPlus, X } from 'lucide-react'
+import { CheckCircle2, Loader2, Search, UserPlus } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ActionsMenu } from '../../../components/common/actions-menu'
+import { FormDialog, FormDialogActions, FormField } from '../../../components/common/form-dialog'
+import { PASSWORD_HINT, newPassword } from '../../auth/password-rule'
 import { useAuthStore } from '../../auth/store/auth-store'
 import { userError, usersApi, type ManagedUser, type SystemRole } from '../api/users.api'
 
@@ -16,11 +18,9 @@ const details = {
   email: z.string().trim().min(1, 'Enter an email').email('Enter a valid email'),
   userName: z.string().trim().min(3, 'Use at least 3 characters').max(100, 'Use at most 100 characters').regex(/^[a-zA-Z0-9._]+$/, 'Use letters, numbers, dots and underscores only'),
 }
-const password = z.string().min(8, 'Use at least 8 characters').max(72, 'Use at most 72 characters')
-  .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/, 'Include upper and lower case letters, a number and a symbol')
 const editSchema = z.object(details)
-const createSchema = z.object({ ...details, password, systemRole: z.enum(['USER', 'ADMIN']) })
-const passwordSchema = z.object({ password })
+const createSchema = z.object({ ...details, password: newPassword, systemRole: z.enum(['USER', 'ADMIN']) })
+const passwordSchema = z.object({ password: newPassword })
 
 type Dialog =
   | { kind: 'create' }
@@ -145,87 +145,55 @@ function CreateDialog({ onClose, onDone }: { onClose: () => void; onDone: (name:
   const form = useForm<z.infer<typeof createSchema>>({ resolver: zodResolver(createSchema), defaultValues: { fullName: '', email: '', userName: '', password: '', systemRole: 'USER' satisfies SystemRole } })
   const save = useMutation({ mutationFn: usersApi.create, onSuccess: (_, values) => onDone(values.fullName) })
   const { errors } = form.formState
-  return <Modal title="New user" busy={save.isPending} onClose={onClose}>
+  return <FormDialog title="New user" busy={save.isPending} onClose={onClose}>
     <form noValidate onSubmit={form.handleSubmit(values => save.mutate(values))} className="space-y-4">
-      <Field label="Full name" error={errors.fullName?.message} {...form.register('fullName')} />
-      <Field label="Email" type="email" error={errors.email?.message} {...form.register('email')} />
-      <Field label="Username" autoComplete="off" error={errors.userName?.message} {...form.register('userName')} />
-      <Field label="Temporary password" autoComplete="off" hint="Shown so you can pass it on. At least 8 characters with upper and lower case, a number and a symbol." error={errors.password?.message} {...form.register('password')} />
+      <FormField label="Full name" error={errors.fullName?.message} {...form.register('fullName')} />
+      <FormField label="Email" type="email" error={errors.email?.message} {...form.register('email')} />
+      <FormField label="Username" autoComplete="off" error={errors.userName?.message} {...form.register('userName')} />
+      <FormField label="Temporary password" autoComplete="off" hint={`Shown so you can pass it on. ${PASSWORD_HINT}`} error={errors.password?.message} {...form.register('password')} />
       <label className="block text-sm font-medium text-slate-700">System role
         <select {...form.register('systemRole')} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal">
           <option value="USER">User</option>
           <option value="ADMIN">Admin</option>
         </select>
       </label>
-      <Footer busy={save.isPending} error={save.error} label="Create user" onClose={onClose} />
+      <FormDialogActions busy={save.isPending} error={save.error ? userError(save.error) : undefined} label="Create user" onClose={onClose} />
     </form>
-  </Modal>
+  </FormDialog>
 }
 
 function EditDialog({ user, onClose, onDone }: { user: ManagedUser; onClose: () => void; onDone: (values: z.infer<typeof editSchema>) => void }) {
   const form = useForm<z.infer<typeof editSchema>>({ resolver: zodResolver(editSchema), defaultValues: { fullName: user.fullName, email: user.email, userName: user.username } })
   const save = useMutation({ mutationFn: (values: z.infer<typeof editSchema>) => usersApi.update(user.id, values), onSuccess: (_, values) => onDone(values) })
   const { errors } = form.formState
-  return <Modal title="Edit details" busy={save.isPending} onClose={onClose}>
+  return <FormDialog title="Edit details" busy={save.isPending} onClose={onClose}>
     <form noValidate onSubmit={form.handleSubmit(values => save.mutate(values))} className="space-y-4">
-      <Field label="Full name" error={errors.fullName?.message} {...form.register('fullName')} />
-      <Field label="Email" type="email" hint="Used to sign in." error={errors.email?.message} {...form.register('email')} />
-      <Field label="Username" autoComplete="off" error={errors.userName?.message} {...form.register('userName')} />
-      <Footer busy={save.isPending} error={save.error} label="Save changes" onClose={onClose} />
+      <FormField label="Full name" error={errors.fullName?.message} {...form.register('fullName')} />
+      <FormField label="Email" type="email" hint="Used to sign in." error={errors.email?.message} {...form.register('email')} />
+      <FormField label="Username" autoComplete="off" error={errors.userName?.message} {...form.register('userName')} />
+      <FormDialogActions busy={save.isPending} error={save.error ? userError(save.error) : undefined} label="Save changes" onClose={onClose} />
     </form>
-  </Modal>
+  </FormDialog>
 }
 
 function PasswordDialog({ user, onClose, onDone }: { user: ManagedUser; onClose: () => void; onDone: () => void }) {
   const form = useForm<z.infer<typeof passwordSchema>>({ resolver: zodResolver(passwordSchema), defaultValues: { password: '' } })
   const save = useMutation({ mutationFn: (values: z.infer<typeof passwordSchema>) => usersApi.resetPassword(user.id, values.password), onSuccess: onDone })
-  return <Modal title={`Reset password for ${user.fullName}`} busy={save.isPending} onClose={onClose}>
+  return <FormDialog title={`Reset password for ${user.fullName}`} busy={save.isPending} onClose={onClose}>
     <form noValidate onSubmit={form.handleSubmit(values => save.mutate(values))} className="space-y-4">
       <p className="text-sm text-slate-600">Their old password stops working and they are signed out.</p>
-      <Field label="New password" autoComplete="off" hint="Shown so you can pass it on. At least 8 characters with upper and lower case, a number and a symbol." error={form.formState.errors.password?.message} {...form.register('password')} />
-      <Footer busy={save.isPending} error={save.error} label="Reset password" onClose={onClose} />
+      <FormField label="New password" autoComplete="off" hint={`Shown so you can pass it on. ${PASSWORD_HINT}`} error={form.formState.errors.password?.message} {...form.register('password')} />
+      <FormDialogActions busy={save.isPending} error={save.error ? userError(save.error) : undefined} label="Reset password" onClose={onClose} />
     </form>
-  </Modal>
+  </FormDialog>
 }
 
 function ConfirmDialog({ title, body, confirm, danger, run, onClose, onDone }: { title: string; body: string; confirm: string; danger: boolean; run: () => Promise<unknown>; onClose: () => void; onDone: () => void }) {
   const save = useMutation({ mutationFn: run, onSuccess: onDone })
-  return <Modal title={title} busy={save.isPending} onClose={onClose}>
+  return <FormDialog title={title} busy={save.isPending} onClose={onClose}>
     <form onSubmit={e => { e.preventDefault(); save.mutate() }} className="space-y-4">
       <p className="text-sm text-slate-600">{body}</p>
-      <Footer busy={save.isPending} error={save.error} label={confirm} danger={danger} onClose={onClose} />
+      <FormDialogActions busy={save.isPending} error={save.error ? userError(save.error) : undefined} label={confirm} danger={danger} onClose={onClose} />
     </form>
-  </Modal>
-}
-
-function Modal({ title, busy, onClose, children }: { title: string; busy: boolean; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => { ref.current?.showModal() }, [])
-  return <dialog ref={ref} aria-labelledby="user-dialog-title" onCancel={e => { e.preventDefault(); if (!busy) onClose() }} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl backdrop:bg-slate-950/40">
-    <header className="mb-5 flex items-start justify-between gap-3">
-      <h2 id="user-dialog-title" className="min-w-0 break-words text-lg font-semibold text-slate-900">{title}</h2>
-      <button type="button" disabled={busy} onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-40"><X size={18} /></button>
-    </header>
-    {children}
-  </dialog>
-}
-
-function Field({ label, error, hint, ...input }: { label: string; error?: string; hint?: string } & InputHTMLAttributes<HTMLInputElement>) {
-  const describedBy = error || hint ? `user-${input.name}-note` : undefined
-  return <div>
-    <label className="block text-sm font-medium text-slate-700">{label}
-      <input {...input} aria-invalid={!!error} aria-describedby={describedBy} className={`mt-1 h-10 w-full rounded-lg border px-3 text-sm font-normal outline-none focus:border-teal-600 ${error ? 'border-red-400' : 'border-slate-300'}`} />
-    </label>
-    {describedBy && <p id={describedBy} className={`mt-1 text-xs ${error ? 'text-red-700' : 'text-slate-500'}`}>{error || hint}</p>}
-  </div>
-}
-
-function Footer({ busy, error, label, danger = false, onClose }: { busy: boolean; error: unknown; label: string; danger?: boolean; onClose: () => void }) {
-  return <>
-    {!!error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{userError(error)}</p>}
-    <div className="flex justify-end gap-2 pt-1">
-      <button type="button" disabled={busy} onClick={onClose} className="h-10 rounded-lg border border-slate-300 px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">Cancel</button>
-      <button type="submit" disabled={busy} className={`inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold text-white disabled:opacity-60 ${danger ? 'bg-red-600 hover:bg-red-700' : 'bg-teal-700 hover:bg-teal-800'}`}>{busy && <Loader2 size={15} className="animate-spin" />}{label}</button>
-    </div>
-  </>
+  </FormDialog>
 }

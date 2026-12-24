@@ -34,6 +34,7 @@ import { BoardFilterPanel } from '../components/board-filter-panel'
 import { AssignmentDialog } from '../../ai/components/assignment-dialog'
 import { SprintPlanDialog } from '../../ai/components/sprint-plan-dialog'
 import { TaskDetailModal } from '../components/task-detail-modal'
+import { useBoardRealtime } from '../hooks/use-board-realtime'
 import {
   defaultBoardFilterState,
   type BoardFilterState,
@@ -78,6 +79,7 @@ export function ProjectBoardPage() {
 
   const filterPanelRef = useRef<HTMLDivElement | null>(null)
   const sensors = useSensors(useSensor(PointerSensor))
+  useBoardRealtime(projectId, activeTask !== null || moveTaskMutation.isPending)
 
   useEffect(() => {
     if (selectedBoardId || boards.length === 0) return

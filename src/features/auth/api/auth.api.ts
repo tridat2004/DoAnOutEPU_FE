@@ -24,3 +24,7 @@ export async function refreshApi(){
     const response = await api.post('/auth/refresh')
     return response.data
 }
+
+export async function changePasswordApi(payload: { currentPassword: string; newPassword: string }) {
+    await api.post('/auth/change-password', payload)
+}

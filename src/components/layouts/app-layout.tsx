@@ -11,6 +11,7 @@ import {
   Settings,
   Sparkles,
   Trash2,
+  KeyRound,
   User,
   UserCog,
   Users,
@@ -18,6 +19,7 @@ import {
 
 import { logoutApi } from '../../features/auth/api/auth.api'
 import { useAuthStore } from '../../features/auth/store/auth-store'
+import { ChangePasswordDialog } from '../../features/auth/components/change-password-dialog'
 import { CreateBoardModal } from '../../features/projects/components/create-project-modal'
 import { NotificationDropdown } from '../../features/notifications/components/notification-dropdown'
 import { useNotificationRealtime } from '../../features/notifications/hooks/use-notification-realtime'
@@ -32,6 +34,7 @@ export function AppLayout() {
 
   const [openAccountMenu, setOpenAccountMenu] = useState(false)
   const [openCreateBoard, setOpenCreateBoard] = useState(false)
+  const [openChangePassword, setOpenChangePassword] = useState(false)
   const [openNotifications, setOpenNotifications] = useState(false)
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.matchMedia('(max-width: 639px)').matches)
@@ -219,6 +222,13 @@ export function AppLayout() {
                       </div>
                       <div className="border-t border-slate-100 px-2 py-1">
                         <button
+                          type="button"
+                          onClick={() => { setOpenAccountMenu(false); setOpenChangePassword(true) }}
+                          className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                        >
+                          <KeyRound size={16} /> Change password
+                        </button>
+                        <button
                           onClick={handleLogout}
                           className="flex w-full items-center rounded-xl px-2 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
                         >
@@ -240,6 +250,7 @@ export function AppLayout() {
         </div>
       </div>
 
+      {openChangePassword && <ChangePasswordDialog onClose={() => setOpenChangePassword(false)} />}
       <CreateBoardModal open={openCreateBoard} onClose={() => setOpenCreateBoard(false)} />
     </div>
   )
