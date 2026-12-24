@@ -19,6 +19,8 @@ export type BoardColumn = {
   id: string
   statusId: string
   code: string
+  /** Tasks in this column count as finished, whatever the column is called. */
+  isDone: boolean
   name: string
   color?: string | null
   position: number
@@ -31,7 +33,7 @@ export type BoardSummary = {
   name: string
   position: number
   isDefault: boolean
-  columns: Array<Omit<BoardColumn, 'code' | 'tasks'>>
+  columns: Array<Omit<BoardColumn, 'code' | 'isDone' | 'tasks'>>
 }
 
 export type BoardResponse = ApiResponse<{
@@ -45,6 +47,7 @@ export type BoardListResponse = ApiResponse<BoardSummary[]>
 type RawBoardStatus = {
   id?: string
   code?: string
+  isDone?: boolean
   name?: string
   color?: string | null
   position?: number
@@ -96,6 +99,7 @@ export async function getBoardApi(
         id: columnId,
         statusId: status.id,
         code: status.code ?? status.id,
+        isDone: item.status?.isDone ?? false,
         name: item.name ?? status.name,
         color: item.color ?? status.color ?? null,
         position: item.position ?? status.position ?? 0,

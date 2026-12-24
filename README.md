@@ -52,6 +52,17 @@ Hệ thống không có trang đăng ký. Cách tạo tài khoản admin và d�
 | `npm run build` | Kiểm tra kiểu và build ra `dist/` |
 | `npm run preview` | Xem thử bản build |
 | `npm run lint` | Kiểm tra code bằng ESLint |
+| `npm run test:e2e` | Test giao diện tự động trên Chrome, khoảng 2-3 phút |
+
+## Test giao diện
+
+`npm run test:e2e` tự bấm trên Chrome như người dùng thật. Cần có:
+
+- Google Chrome
+- PostgreSQL và Redis đang bật
+- Repo backend `task-core-nestjs` nằm cạnh repo này, đã `npm install` và có `.env`. Để ở chỗ khác thì đặt biến `E2E_BACKEND_DIR`
+
+Test tự bật một backend riêng với database tạm và AI giả, nên không đụng dữ liệu đang có và vẫn chạy được khi đang mở `npm run dev`. Ảnh chụp lúc lỗi nằm ở `node_modules/.e2e/results`.
 
 ## Cấu trúc code
 

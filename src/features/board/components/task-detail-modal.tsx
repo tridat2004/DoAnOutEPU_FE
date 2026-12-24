@@ -1,3 +1,4 @@
+import { apiErrorCode, profileError } from '../../profile/profile.api'
 import { SchedulePanel } from '../../capacity/capacity-panel'
 import { TaskSkillsPanel } from '../../ai/components/task-skills-panel'
 import {
@@ -38,7 +39,7 @@ import {
 } from '../../tasks/hooks/use-tasks'
 import { stripHtml } from '../../tasks/comment-html'
 import { CommentContent } from '../../tasks/components/comment-content'
-import { TaskCommentEditor } from '../../tasks/components/task-comment-editor'
+import { TaskCommentEditor } from '../../tasks/components/lazy-comment-editor'
 import { AttachmentViewerModal } from '../../tasks/components/attachment-viewer-modal'
 import { useProjectDetail } from '../../projects/hooks/use-projects'
 import { useAuthStore } from '../../auth/store/auth-store'
@@ -147,7 +148,6 @@ export function TaskDetailModal({
     const [isEditingDescription, setIsEditingDescription] = useState(false)
     const [memberKeyword, setMemberKeyword] = useState('')
     const [dueDateDraft, setDueDateDraft] = useState('')
-    const [dueTimeDraft, setDueTimeDraft] = useState('09:00')
     const [selectedStatusId, setSelectedStatusId] = useState('')
 
     const [commentSelectedFiles, setCommentSelectedFiles] = useState<File[]>([])
@@ -234,16 +234,7 @@ export function TaskDetailModal({
 
     useEffect(() => {
         if (task) {
-            setDescriptionDraft(task.description || '')
             setSelectedStatusId(task.status?.id || '')
-
-            const dueDateValue = task.dueDate ? new Date(task.dueDate) : null
-            setDueDateDraft(
-                dueDateValue ? formatDateInputValue(dueDateValue) : '',
-            )
-            setDueTimeDraft(
-                dueDateValue ? formatTimeInputValue(dueDateValue) : '09:00',
-            )
         }
     }, [task])
 
@@ -338,7 +329,7 @@ export function TaskDetailModal({
             formData.append('files', file)
         }
 
-        await createCommentMutation.mutateAsync(formData)
+        if (!(await attempt(createCommentMutation.mutateAsync(formData)))) return
 
         setCommentHtml('')
         setCommentSelectedFiles([])
@@ -353,10 +344,11 @@ export function TaskDetailModal({
         const plain = stripHtml(editingCommentHtml).trim()
         if (!editingCommentId || !plain) return
 
-        await updateCommentMutation.mutateAsync({
+        const saved = await attempt(updateCommentMutation.mutateAsync({
             commentId: editingCommentId,
             content: editingCommentHtml,
-        })
+        }))
+        if (!saved) return
 
         setEditingCommentId(null)
         setEditingCommentHtml('')
@@ -367,7 +359,7 @@ export function TaskDetailModal({
         const confirmed = window.confirm('Delete this comment?')
         if (!confirmed) return
 
-        await deleteCommentMutation.mutateAsync(commentId)
+        if (!(await attempt(deleteCommentMutation.mutateAsync(commentId)))) return
 
         if (editingCommentId === commentId) {
             setEditingCommentId(null)
@@ -376,17 +368,11 @@ export function TaskDetailModal({
     }
 
     async function handleSaveDescription() {
-        await updateTaskMutation.mutateAsync({
-            description: descriptionDraft.trim(),
-        })
-
-        setIsEditingDescription(false)
+        if (await attempt(updateTaskMutation.mutateAsync({ description: descriptionDraft.trim() }))) setIsEditingDescription(false)
     }
 
     async function handleAssignMember(userId: string) {
-        await updateTaskMutation.mutateAsync({
-            assigneeUserId: userId,
-        })
+        if (!(await attempt(updateTaskMutation.mutateAsync({ assigneeUserId: userId })))) return
 
         setOpenMenu(null)
         setMemberKeyword('')
@@ -395,13 +381,7 @@ export function TaskDetailModal({
     async function handleSaveDueDate() {
         if (!dueDateDraft) return
 
-        const iso = combineDateAndTimeToIso(dueDateDraft, dueTimeDraft)
-
-        await updateTaskMutation.mutateAsync({
-            dueDate: iso,
-        })
-
-        setOpenMenu(null)
+        if (await attempt(updateTaskMutation.mutateAsync({ dueDate: dueDateDraft }))) setOpenMenu(null)
     }
 
     async function handleStatusChange(statusId: string) {
@@ -424,9 +404,9 @@ export function TaskDetailModal({
         reactedByMe?: boolean,
     ) {
         if (reactedByMe) {
-            await removeReactionMutation.mutateAsync({ commentId, emoji })
+            await attempt(removeReactionMutation.mutateAsync({ commentId, emoji }))
         } else {
-            await addReactionMutation.mutateAsync({ commentId, emoji })
+            await attempt(addReactionMutation.mutateAsync({ commentId, emoji }))
         }
 
         setOpenReactionCommentId(null)
@@ -486,18 +466,15 @@ export function TaskDetailModal({
             formData.append('files', file)
         }
 
-        try {
-            await createTaskAttachmentsMutation.mutateAsync(formData)
-        } finally {
-            input.value = ''
-        }
+        await attempt(createTaskAttachmentsMutation.mutateAsync(formData))
+        input.value = ''
     }
 
     async function handleDeleteTaskAttachment(attachmentId: string) {
         const confirmed = window.confirm('Delete this attachment?')
         if (!confirmed) return
 
-        await deleteTaskAttachmentMutation.mutateAsync(attachmentId)
+        if (!(await attempt(deleteTaskAttachmentMutation.mutateAsync(attachmentId)))) return
 
         if (selectedAttachment?.id === attachmentId) {
             setSelectedAttachment(null)
@@ -532,7 +509,7 @@ export function TaskDetailModal({
                             type="button"
                             title="Delete task"
                             onClick={() => void handleDeleteTask()}
-                            disabled={deleteTaskMutation.isPending}
+                            disabled={!task || deleteTaskMutation.isPending}
                             className="absolute right-14 top-4 z-20 rounded-full p-2 text-red-600 transition hover:bg-red-50 disabled:opacity-50"
                         >
                             {deleteTaskMutation.isPending ? (
@@ -628,13 +605,10 @@ export function TaskDetailModal({
                                             active={openMenu === 'date'}
                                             icon={<CalendarDays size={16} />}
                                             label="Dates"
-                                            onClick={() =>
-                                                setOpenMenu((prev) =>
-                                                    prev === 'date'
-                                                        ? null
-                                                        : 'date',
-                                                )
-                                            }
+                                            onClick={() => {
+                                                setDueDateDraft(task.dueDate?.slice(0, 10) ?? '')
+                                                setOpenMenu((prev) => (prev === 'date' ? null : 'date'))
+                                            }}
                                         />
 
                                         {openMenu === 'date' && (
@@ -664,24 +638,6 @@ export function TaskDetailModal({
                                                         />
                                                     </div>
 
-                                                    <div>
-                                                        <label className="mb-1 block text-xs font-semibold text-slate-500">
-                                                            Time
-                                                        </label>
-                                                        <input
-                                                            type="time"
-                                                            value={
-                                                                dueTimeDraft
-                                                            }
-                                                            onChange={(e) =>
-                                                                setDueTimeDraft(
-                                                                    e.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
-                                                        />
-                                                    </div>
 
                                                     <button
                                                         type="button"
@@ -874,9 +830,11 @@ export function TaskDetailModal({
                                     ) : !isEditingDescription ? (
                                         <button
                                             type="button"
-                                            onClick={() =>
+                                            onClick={() => {
+                                                // Filled in here only: a change by someone else must not replace what is being typed.
+                                                setDescriptionDraft(task.description || '')
                                                 setIsEditingDescription(true)
-                                            }
+                                            }}
                                             className="w-full rounded-xl border border-slate-300 bg-white p-4 text-left text-sm text-slate-500 hover:bg-slate-50"
                                         >
                                             {task.description?.trim()
@@ -1596,36 +1554,6 @@ function formatTimeAgo(dateString: string) {
     if (diff < day) return `${Math.floor(diff / hour)} hours ago`
     return `${Math.floor(diff / day)} days ago`
 }
-
-function formatDateInputValue(date: Date) {
-    const year = date.getFullYear()
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const day = String(date.getDate()).padStart(2, '0')
-    return `${year}-${month}-${day}`
-}
-
-function formatTimeInputValue(date: Date) {
-    const hour = String(date.getHours()).padStart(2, '0')
-    const minute = String(date.getMinutes()).padStart(2, '0')
-    return `${hour}:${minute}`
-}
-
-function combineDateAndTimeToIso(dateValue: string, timeValue: string) {
-    const [year, month, day] = dateValue.split('-').map(Number)
-    const [hours, minutes] = timeValue.split(':').map(Number)
-
-    const localDate = new Date(
-        year,
-        month - 1,
-        day,
-        hours || 0,
-        minutes || 0,
-        0,
-    )
-
-    return localDate.toISOString()
-}
-
 function buildHistoryMessage(
     fieldName: string,
     oldValue?: string | null,
@@ -1660,4 +1588,16 @@ function buildHistoryMessage(
     }
 
     return `updated ${fieldName}`
+}
+
+/** Waits for a save. A refusal is shown to the person, and what they typed stays where it is. */
+async function attempt(save: Promise<unknown>) {
+    try {
+        await save
+        return true
+    } catch (error) {
+        // They were already asked about the overload and said no.
+        if (apiErrorCode(error) !== 'CAPACITY_OVERLOAD') window.alert(profileError(error))
+        return false
+    }
 }

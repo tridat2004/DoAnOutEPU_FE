@@ -2,6 +2,13 @@ import { Sparkles } from 'lucide-react'
 import { CSS } from '@dnd-kit/utilities'
 import { useSortable } from '@dnd-kit/sortable'
 import type { BoardTaskItem } from '../api/board.api'
+import { isOverdue, parseDueDate } from '../../../lib/due-date'
+
+const PRIORITY_COLORS: Record<string, string> = {
+  urgent: 'bg-red-100 text-red-800',
+  high: 'bg-orange-100 text-orange-800',
+  medium: 'bg-amber-100 text-amber-800',
+}
 
 type Props = {
   task: BoardTaskItem
@@ -31,8 +38,8 @@ export function TaskBoardCard({ task, onOpen, onSuggest, completed = false }: Pr
     transition,
   }
 
-  const overdue = !completed && task.dueDate && new Date(task.dueDate) < new Date()
-  const priorityColor = task.priority?.code === 'high' ? 'bg-orange-100 text-orange-800' : task.priority?.code === 'medium' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
+  const overdue = !completed && task.dueDate && isOverdue(task.dueDate)
+  const priorityColor = PRIORITY_COLORS[task.priority?.code ?? ''] ?? 'bg-slate-100 text-slate-600'
 
   return (
     <article ref={setNodeRef} style={style} className={`rounded-lg border border-slate-200 bg-white p-3 shadow-sm ${isDragging ? 'opacity-60' : ''}`}>
@@ -41,7 +48,7 @@ export function TaskBoardCard({ task, onOpen, onSuggest, completed = false }: Pr
       <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
         {!completed && task.priority && <span className={`rounded px-1.5 py-0.5 font-medium ${priorityColor}`}>{task.priority.name}</span>}
         {task.dueDate && <span className={overdue ? 'rounded bg-red-50 px-1.5 py-0.5 text-red-700' : ''}>
-          {overdue ? 'Overdue' : 'Due'} {new Date(task.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+          {overdue ? 'Overdue' : 'Due'} {parseDueDate(task.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
         </span>}
         {!task.assignee && !completed && onSuggest && <button type="button" onClick={() => onSuggest(task)} className="ml-auto inline-flex items-center gap-1 rounded border border-teal-300 px-2 py-1 text-[11px] font-medium text-teal-700 hover:bg-teal-50"><Sparkles size={12} />Suggest</button>}
         {task.assignee && <span title={task.assignee.fullName} className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[10px] font-semibold text-white">{task.assignee.fullName.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span>}

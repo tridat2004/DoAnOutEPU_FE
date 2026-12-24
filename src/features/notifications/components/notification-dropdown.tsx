@@ -1,3 +1,4 @@
+import { useAuthStore } from '../../auth/store/auth-store'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Bell, CheckCheck, Trash2 } from 'lucide-react'
@@ -16,6 +17,7 @@ export function NotificationDropdown({
   onClose,
 }: NotificationDropdownProps) {
   const navigate = useNavigate()
+  const isAdmin = useAuthStore((state) => state.user?.systemRole === 'ADMIN') // the activity page is for admins
   const [tab, setTab] = useState<'all' | 'unread' | 'read'>('all')
 
   const queryParams = useMemo(() => {
@@ -174,7 +176,7 @@ export function NotificationDropdown({
         )}
       </div>
 
-      <div className="border-t border-slate-200 px-4 py-3">
+      {isAdmin && <div className="border-t border-slate-200 px-4 py-3">
         <Link
           to="/hub/activity"
           onClick={onClose}
@@ -182,7 +184,7 @@ export function NotificationDropdown({
         >
           View all activity
         </Link>
-      </div>
+      </div>}
     </div>
   )
 }

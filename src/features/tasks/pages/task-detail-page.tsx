@@ -16,7 +16,7 @@ import {
 } from '../hooks/use-tasks'
 import { stripHtml } from '../comment-html'
 import { CommentContent } from '../components/comment-content'
-import { TaskCommentEditor } from '../components/task-comment-editor'
+import { TaskCommentEditor } from '../components/lazy-comment-editor'
 
 export function TaskDetailPage() {
   const { projectId = '', taskId = '' } = useParams()

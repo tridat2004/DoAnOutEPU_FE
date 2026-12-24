@@ -1,0 +1,173 @@
+import { answer, EMAIL, expect, lastMail, newPerson, newProject, PASSWORD, Person, test, unique } from './fixtures'
+
+const signIn = async (page: import('@playwright/test').Page, email: string, password: string) => {
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+}
+
+test('sign in: a protected page asks for it, mistakes are explained, sign out ends it', async ({ page }) => {
+  await page.goto('/hub/members')
+  await expect(page).toHaveURL(/\/login/)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/login/)
+  await signIn(page, EMAIL.member, 'wrong-password')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await signIn(page, EMAIL.member, PASSWORD)
+  await expect(page).toHaveURL(/\/hub\//)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible()
+  await page.goto('/login')
+  await expect(page).toHaveURL(/\/hub\//)
+  await page.getByRole('button', { name: 'Account menu' }).click()
+  await page.getByRole('button', { name: 'Log out' }).click()
+  await expect(page).toHaveURL(/\/login/)
+  await page.goto('/hub/members')
+  await expect(page).toHaveURL(/\/login/)
+})
+
+test('forgotten password: mail, new password, and the link works once', async ({ page }) => {
+  const person = await newPerson()
+  await page.goto('/login')
+  await page.getByRole('link', { name: 'Forgot password?' }).click()
+  await page.getByLabel('Email address').fill(person.me.email)
+  await page.getByRole('button', { name: 'Send reset link' }).click()
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
+  const link = /\/reset-password#token=[a-f0-9]{64}/.exec(await lastMail(person.me.email))![0]
+  await page.goto(link)
+  await page.getByLabel('New password', { exact: true }).fill('Changed123!')
+  await page.getByLabel('Repeat new password').fill('Different123!')
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await expect(page.getByText('The two passwords do not match')).toBeVisible()
+  await page.getByLabel('Repeat new password').fill('Changed123!')
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await expect(page.getByRole('heading', { name: 'Password changed' })).toBeVisible()
+  await page.goto('/login')
+  await signIn(page, person.me.email, 'Changed123!')
+  await expect(page).toHaveURL(/\/hub\//)
+  await page.goto('about:blank')
+  await page.goto(link)
+  await page.getByLabel('New password', { exact: true }).fill('Another123!')
+  await page.getByLabel('Repeat new password').fill('Another123!')
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await expect(page.getByRole('heading', { name: 'This link does not work' })).toBeVisible()
+})
+
+test('changing the password needs the current one', async ({ page }) => {
+  const person = await newPerson()
+  await person.open(page, '/hub/workspace-boards')
+  await page.getByRole('button', { name: 'Account menu' }).click()
+  await page.getByRole('button', { name: 'Change password' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Current password').fill('nope-nope1')
+  await dialog.getByLabel('New password', { exact: true }).fill('Changed123!')
+  await dialog.getByLabel('Repeat new password').fill('Changed123!')
+  await dialog.getByRole('button', { name: 'Change password' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('current password is not correct')
+  await dialog.getByLabel('Current password').fill(PASSWORD)
+  await dialog.getByRole('button', { name: 'Change password' }).click()
+  await dialog.getByRole('button', { name: 'Done' }).click()
+  await expect(dialog).toBeHidden()
+  await Person.signIn(person.me.email, 'Changed123!')
+})
+
+test('an admin creates, suspends and reactivates an account', async ({ page }) => {
+  await (await Person.signIn(EMAIL.sysadmin)).open(page, '/admin/users')
+  const name = unique('Newcomer ')
+  const userName = unique('newcomer')
+  await page.getByRole('button', { name: 'New user' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Create user' }).click()
+  await expect(dialog.getByText('Enter a name')).toBeVisible()
+  await dialog.getByLabel('Full name').fill(name)
+  await dialog.getByLabel('Email').fill(EMAIL.member)
+  await dialog.getByLabel('Username').fill(userName)
+  await dialog.getByLabel('Temporary password').fill(PASSWORD)
+  await dialog.getByRole('button', { name: 'Create user' }).click()
+  await expect(dialog.getByRole('alert')).toBeVisible() // the email is taken
+  await dialog.getByLabel('Email').fill(`${userName}@example.test`)
+  await dialog.getByRole('button', { name: 'Create user' }).click()
+  await expect(page.getByText(`Created an account for ${name}.`)).toBeVisible()
+  await page.getByLabel('Search users').fill(userName)
+  for (const [action, note] of [['Suspend account', 'Suspended'], ['Reactivate account', 'Reactivated']]) {
+    await page.getByRole('button', { name: `Actions for ${name}` }).click()
+    await page.getByRole('menuitem', { name: action }).click()
+    await dialog.getByRole('button', { name: action }).click()
+    await expect(page.getByText(`${note} ${name}.`)).toBeVisible()
+    const signIn = Person.signIn(`${userName}@example.test`)
+    if (note === 'Suspended') await expect(signIn).rejects.toThrow(/40[13]/)
+    else await signIn
+  }
+})
+
+test('people who are not admins get no admin pages or links', async ({ page }) => {
+  await (await Person.signIn(EMAIL.member)).open(page, '/hub/workspace-boards')
+  await expect(page.getByRole('link', { name: 'Projects' })).toBeVisible()
+  for (const name of ['Users', 'Skill catalog', 'Deleted projects', 'Activity']) await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Notifications' }).click()
+  await expect(page.getByRole('link', { name: 'View all activity' })).toHaveCount(0)
+  for (const path of ['/admin/users', '/admin/skills', '/hub/activity']) {
+    await page.goto(path)
+    await expect(page).toHaveURL(/workspace-boards/)
+  }
+  await page.goto('/admin/projects/trash')
+  await expect(page.getByText('Only system administrators can access project trash.')).toBeVisible()
+})
+
+test('every page of the menu opens with its own title', async ({ page }) => {
+  await (await Person.signIn(EMAIL.sysadmin)).open(page, '/hub/workspace-boards')
+  for (const name of ['People', 'Activity', 'Profile', 'Users', 'Skill catalog', 'Deleted projects', 'Projects']) {
+    await page.getByRole('link', { name, exact: true }).click()
+    await expect(page.locator('header h1').first()).toHaveText(name)
+  }
+})
+
+test('invitation by email: a new person joins the project', async ({ page, browser }) => {
+  const project = await newProject()
+  const email = `${unique('guest')}@example.test`
+  await project.owner.open(page, project.path('members'))
+  await page.getByRole('button', { name: '+ Add member' }).click()
+  await page.getByLabel('Email or username').fill(email)
+  await page.getByRole('button', { name: 'Send invite' }).click()
+  await expect(page.getByText(`Invitation sent to ${email}.`)).toBeVisible()
+  const link = /http:\/\/localhost:5173(\/invite[^\s"<]+)/.exec(await lastMail(email))![1]
+  const guest = await (await browser.newContext()).newPage()
+  await guest.goto(link.replace(/&amp;/g, '&'))
+  await expect(guest.getByText(project.name)).toBeVisible()
+  await guest.context().close()
+})
+
+test('profile: skills and hours are kept', async ({ page }) => {
+  const person = await newPerson()
+  await person.open(page, '/hub/profile-display')
+  await page.getByLabel('Add a skill').fill('React')
+  await page.getByRole('button', { name: /^React\s*Frontend/ }).first().click()
+  await page.getByRole('button', { name: 'React level 4' }).click()
+  await page.getByLabel(/Available hours per week/).fill('30')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect.poll(async () => (await person.send('get', 'users/me/profile')).availabilityHours).toBe(30)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'React level 4' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('projects: create, find while typing, archive', async ({ page }) => {
+  const owner = await newPerson()
+  await owner.open(page, '/hub/workspace-boards')
+  const title = unique('Rocket ')
+  await page.getByRole('button', { name: 'Create project' }).click()
+  await page.getByLabel('Board title').fill(title)
+  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  await page.goto('/hub/workspace-boards')
+  await page.getByLabel('Search projects').fill('zzz-nothing')
+  await expect(page.getByText('No matching projects')).toBeVisible()
+  await page.getByLabel('Search projects').fill(title.toLowerCase())
+  await page.getByText(title).first().click()
+  answer(page)
+  await page.getByRole('button', { name: 'Project actions' }).click()
+  await page.getByRole('menuitem', { name: 'Archive project' }).click()
+  await expect(page.getByText('archived and read-only')).toBeVisible()
+  await page.goto(page.url().replace(/summary|list/, 'board'))
+  await expect(page.getByRole('heading', { name: 'To Do' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add task' })).toHaveCount(0)
+})

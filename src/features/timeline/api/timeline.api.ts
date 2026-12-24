@@ -4,6 +4,7 @@ export type TimelineStatus = {
   id: string
   name: string
   code: string
+  isDone?: boolean
   color?: string | null
   position?: number | null
 }

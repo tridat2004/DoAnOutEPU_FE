@@ -198,10 +198,6 @@ export function useNotificationRealtime() {
       setUnreadCount(0)
     }
 
-    function handleConnected(payload: { userId: string; message: string }) {
-      console.log('Notification socket connected:', payload)
-    }
-
     function handleNewNotification(payload: NotificationItem) {
       upsertNotification(payload)
     }
@@ -235,7 +231,6 @@ export function useNotificationRealtime() {
     let disposed = false
 
     socket.on('disconnect', handleDisconnect)
-    socket.on('notification:connected', handleConnected)
     socket.on('notification:new', handleNewNotification)
     socket.on('notification:unreadCount', handleUnreadCount)
     socket.on('notification:update', handleUpdateNotification)
@@ -248,7 +243,6 @@ export function useNotificationRealtime() {
       socket.off('disconnect', handleDisconnect)
       // The socket belongs to the signed-in user; the next one must open their own.
       socket.disconnect()
-      socket.off('notification:connected', handleConnected)
       socket.off('notification:new', handleNewNotification)
       socket.off('notification:unreadCount', handleUnreadCount)
       socket.off('notification:update', handleUpdateNotification)

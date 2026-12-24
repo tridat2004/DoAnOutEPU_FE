@@ -4,6 +4,7 @@ import type { ApiResponse } from '../../auth/types/auth.types'
 export type DashboardTaskStatusItem = {
     id: string
     code: string
+    isDone: boolean
     name: string
     color?: string | null
     position?: number

@@ -894,7 +894,7 @@ function getBarColor(item: TimelineItem) {
 
   const code = item.status?.code?.toLowerCase() || ''
 
-  if (code.includes('done') || code.includes('complete')) {
+  if (isDoneStatus(item.status)) {
     return '#22c55e'
   }
 
@@ -910,21 +910,7 @@ function getBarColor(item: TimelineItem) {
 }
 
 function isDoneStatus(status?: TimelineStatus | null) {
-  if (!status) return false
-
-  const code = String(status.code || '').toLowerCase()
-  const name = String(status.name || '').toLowerCase()
-
-  return (
-    code === 'done' ||
-    code === 'complete' ||
-    code === 'completed' ||
-    code === 'closed' ||
-    name === 'done' ||
-    name === 'complete' ||
-    name === 'completed' ||
-    name.includes('hoàn thành')
-  )
+  return Boolean(status?.isDone)
 }
 
 function dayDiff(from: Date, to: Date) {

@@ -42,6 +42,11 @@ export function ProjectSummaryPage() {
     )
   }
 
+  // Counted by what a status means: a board can rename or recolour its columns.
+  const doneTasks = dashboard.taskSummary.byStatus
+    .filter((item) => item.isDone)
+    .reduce((sum, item) => sum + item.count, 0)
+
   return (
     <div className="space-y-6">
       <section className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
@@ -49,19 +54,8 @@ export function ProjectSummaryPage() {
           title="Total tasks"
           value={String(dashboard.taskSummary.totalTasks)}
         />
-        <StatCard
-          title="In progress"
-          value={String(
-            dashboard.taskSummary.byStatus.find((item) => item.code === 'in_progress')
-              ?.count || 0,
-          )}
-        />
-        <StatCard
-          title="Done"
-          value={String(
-            dashboard.taskSummary.byStatus.find((item) => item.code === 'done')?.count || 0,
-          )}
-        />
+        <StatCard title="Open" value={String(dashboard.taskSummary.totalTasks - doneTasks)} />
+        <StatCard title="Done" value={String(doneTasks)} />
         <StatCard
           title="Overdue"
           danger

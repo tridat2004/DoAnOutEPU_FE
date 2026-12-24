@@ -1,3 +1,4 @@
+import { parseDueDate, startOfDay } from '../../../lib/due-date'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AxiosError } from 'axios'
 import { useParams } from 'react-router-dom'
@@ -142,7 +143,7 @@ export function ProjectBoardPage() {
     return localColumns.map((column) => ({
       ...column,
       tasks: column.tasks.filter((task) =>
-        matchesBoardFilters(task, column.name, filters, currentUser?.id),
+        matchesBoardFilters(task, column.isDone, filters, currentUser?.id),
       ),
     }))
   }, [localColumns, filters, currentUser?.id])
@@ -225,7 +226,7 @@ export function ProjectBoardPage() {
       targetColumn.wipLimit !== null &&
       targetColumn.tasks.length >= targetColumn.wipLimit
     ) {
-      window.alert('Column da dat gioi han WIP')
+      window.alert('This column has reached its WIP limit.')
       return
     }
 
@@ -601,7 +602,7 @@ export function ProjectBoardPage() {
         </DragOverlay>
       </DndContext>
 
-      {planOpen && <SprintPlanDialog projectId={projectId} tasks={localColumns.filter((column) => !['done', 'completed'].includes(column.code.toLowerCase())).flatMap((column) => column.tasks)} onClose={() => setPlanOpen(false)} />}
+      {planOpen && <SprintPlanDialog projectId={projectId} tasks={localColumns.filter((column) => !column.isDone).flatMap((column) => column.tasks)} onClose={() => setPlanOpen(false)} />}
       {suggestionTaskId !== null && <AssignmentDialog projectId={projectId} tasks={localColumns.flatMap((column) => column.tasks)} initialTaskId={suggestionTaskId || undefined} onClose={() => setSuggestionTaskId(null)} />}
       <TaskDetailModal
         open={!!selectedTaskId}
@@ -631,7 +632,7 @@ function matchesBoardFilters(
     assignee?: { id: string } | null
     dueDate?: string | null
   },
-  columnName: string,
+  isCompleted: boolean,
   filters: BoardFilterState,
   currentUserId?: string,
 ) {
@@ -663,12 +664,6 @@ function matchesBoardFilters(
     }
   }
 
-  const normalizedColumnName = columnName.toLowerCase()
-  const doneLike = ['done', 'completed', 'complete', 'closed', 'xong']
-  const isCompleted = doneLike.some((item) =>
-    normalizedColumnName.includes(item),
-  )
-
   if (filters.completed && !isCompleted) {
     return false
   }
@@ -684,8 +679,7 @@ function matchesBoardFilters(
     filters.dueNext7Days ||
     filters.dueNext30Days
   ) {
-    const dueDate = task.dueDate ? new Date(task.dueDate) : null
-    const now = new Date()
+    const dueDate = task.dueDate ? parseDueDate(task.dueDate) : null
 
     if (filters.noDueDate && dueDate) {
       return false
@@ -705,32 +699,18 @@ function matchesBoardFilters(
     }
 
     if (dueDate) {
-      const startToday = new Date(now)
-      startToday.setHours(0, 0, 0, 0)
-
-      const startTomorrow = new Date(startToday)
-      startTomorrow.setDate(startTomorrow.getDate() + 1)
-
-      const endTomorrow = new Date(startTomorrow)
-      endTomorrow.setDate(endTomorrow.getDate() + 1)
-
-      const next7Days = new Date(startToday)
-      next7Days.setDate(next7Days.getDate() + 7)
-
-      const next30Days = new Date(startToday)
-      next30Days.setDate(next30Days.getDate() + 30)
+      const today = startOfDay()
+      const tomorrow = startOfDay(1)
 
       const matchesDueFilter =
         (!filters.overdue &&
           !filters.dueTomorrow &&
           !filters.dueNext7Days &&
           !filters.dueNext30Days) ||
-        (filters.overdue && dueDate < now) ||
-        (filters.dueTomorrow &&
-          dueDate >= startTomorrow &&
-          dueDate < endTomorrow) ||
-        (filters.dueNext7Days && dueDate >= now && dueDate <= next7Days) ||
-        (filters.dueNext30Days && dueDate >= now && dueDate <= next30Days)
+        (filters.overdue && !isCompleted && dueDate < today) ||
+        (filters.dueTomorrow && dueDate.getTime() === tomorrow.getTime()) ||
+        (filters.dueNext7Days && dueDate >= today && dueDate <= startOfDay(7)) ||
+        (filters.dueNext30Days && dueDate >= today && dueDate <= startOfDay(30))
 
       if (!matchesDueFilter) {
         return false

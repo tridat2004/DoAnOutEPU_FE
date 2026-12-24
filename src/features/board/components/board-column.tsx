@@ -119,7 +119,7 @@ export function BoardColumnComponent({
               key={task.id}
               task={task}
               onSuggest={onSuggest}
-              completed={['done', 'completed'].includes(column.code.toLowerCase())}
+              completed={column.isDone}
               onOpen={(selectedTask) => onOpenTask?.(selectedTask, column)}
             />
           ))}

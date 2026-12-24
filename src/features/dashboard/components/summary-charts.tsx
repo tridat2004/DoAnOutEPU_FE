@@ -5,25 +5,26 @@ import type {
   DashboardWorkloadItem,
 } from '../api/dashboard.api'
 
-// Categorical colours in a fixed order (checked for colour-blind separation), one per workflow status.
-const STATUS_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17']
+// Same fallback as a board column without a colour.
+const DEFAULT_STATUS_COLOR = '#64748b'
 const OPEN_COLOR = '#257de0'
 const DONE_COLOR = '#c2c2c2'
 
 const tasks = (count: number) => `${count} ${count === 1 ? 'task' : 'tasks'}`
 const percent = (count: number, total: number) => `${Math.round((count / Math.max(1, total)) * 100)}%`
 
+/** Whether dark text reads better than white on this #rrggbb colour (WCAG relative luminance). */
+function isLight(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((start) => {
+    const channel = parseInt(hex.slice(start, start + 2), 16) / 255
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179
+}
+
 export function StatusChart({ items, total }: { items: DashboardTaskStatusItem[]; total: number }) {
-  // Colours are never reused, so a long board folds its last columns into "Other" (the table lists them all).
-  const shown = items.length <= STATUS_COLORS.length ? items : [
-    ...items.slice(0, STATUS_COLORS.length - 1),
-    {
-      id: 'other',
-      name: 'Other',
-      count: items.slice(STATUS_COLORS.length - 1).reduce((sum, item) => sum + item.count, 0),
-    },
-  ]
-  const parts = shown.map((item, index) => ({ ...item, fill: STATUS_COLORS[index] }))
+  // Each status keeps its board column's colour. The legend and table name them, so colour is never the only cue.
+  const parts = items.map((item) => ({ ...item, fill: item.color ?? DEFAULT_STATUS_COLOR }))
   const visible = parts.filter((part) => part.count > 0)
 
   return (
@@ -44,7 +45,7 @@ export function StatusChart({ items, total }: { items: DashboardTaskStatusItem[]
           >
             <span className="flex h-full items-center rounded" style={{ background: part.fill }}>
               {part.count / total >= 0.08 && (
-                <span className={`pl-2 text-xs font-semibold ${part.fill === '#f2a600' ? 'text-[#0b0b0b]' : 'text-white'}`}>
+                <span className={`pl-2 text-xs font-semibold ${isLight(part.fill) ? 'text-[#0b0b0b]' : 'text-white'}`}>
                   {part.count}
                 </span>
               )}
