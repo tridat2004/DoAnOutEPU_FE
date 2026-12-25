@@ -3,7 +3,7 @@ import { ColumnDialog } from '../components/column-dialog'
 import { parseDueDate, startOfDay } from '../../../lib/due-date'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AxiosError } from 'axios'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import {
   DndContext,
   DragOverlay,
@@ -76,7 +76,9 @@ export function ProjectBoardPage() {
   // Moving a card changes its status, so it needs task.update (also false in archived projects).
   const canMoveTask = projectData?.data.myPermissions?.includes('task.update') ?? false
   const [activeTask, setActiveTask] = useState<BoardTaskItem | null>(null)
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
+  // The open task is part of the address, so a link or a notification can open it.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const selectedTaskId = searchParams.get('task')
   const [localColumns, setLocalColumns] = useState<BoardColumn[]>([])
   const [openFilterPanel, setOpenFilterPanel] = useState(false)
   const [filters, setFilters] = useState<BoardFilterState>(defaultBoardFilterState)
@@ -313,11 +315,11 @@ export function ProjectBoardPage() {
   }
 
   function handleOpenTask(task: BoardTaskItem) {
-    setSelectedTaskId(task.id)
+    setSearchParams({ task: task.id }, { replace: true })
   }
 
   function handleCloseTaskModal() {
-    setSelectedTaskId(null)
+    setSearchParams({}, { replace: true })
   }
 
   async function handleChangeTaskStatus(taskId: string, statusId: string) {
@@ -566,6 +568,7 @@ export function ProjectBoardPage() {
       {planOpen && <SprintPlanDialog projectId={projectId} tasks={localColumns.filter((column) => !column.isDone).flatMap((column) => column.tasks)} onClose={() => setPlanOpen(false)} />}
       {suggestionTaskId !== null && <AssignmentDialog projectId={projectId} tasks={localColumns.flatMap((column) => column.tasks)} initialTaskId={suggestionTaskId || undefined} onClose={() => setSuggestionTaskId(null)} />}
       <TaskDetailModal
+        key={selectedTaskId}
         open={!!selectedTaskId}
         projectId={projectId}
         taskId={selectedTaskId}

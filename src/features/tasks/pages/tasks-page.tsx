@@ -45,7 +45,7 @@ export function TasksPage() {
 
   const canCreate = projectData?.data.myPermissions?.includes('task.create') ?? false
   const hasFilters = Boolean(keyword || statusId || priorityId || assigneeUserId)
-  const filterClass = 'filter-select h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-500'
+  const filterClass = 'h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-500'
   const tasks = useMemo(() => data?.data || [], [data])
   const meta = data?.meta
   const statuses = statusesData?.data || []
@@ -135,7 +135,7 @@ export function TasksPage() {
       <TaskDetailModal open={!!selectedTaskId} projectId={projectId} taskId={selectedTaskId} onClose={() => setSelectedTaskId(null)}
         availableStatuses={board.data?.data.columns.map(c=>({id:c.statusId,name:c.name})) ?? []}
         onChangeStatus={async (taskId,statusId)=>{await moveTask.mutateAsync({taskId,statusId,targetIndex:0})}} />
-      {canCreate && <CreateTaskModal projectId={projectId} open={openCreateModal} onClose={() => setOpenCreateModal(false)} />}
+      {canCreate && openCreateModal && <CreateTaskModal projectId={projectId} onClose={() => setOpenCreateModal(false)} />}
     </div>
   )
 }

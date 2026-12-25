@@ -204,7 +204,7 @@ function FilterTab({
       onClick={onClick}
       className={`rounded-xl px-3 py-2 text-sm font-medium transition ${
         active
-          ? 'bg-slate-900 text-white'
+          ? 'bg-blue-600 text-white'
           : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
       }`}
     >

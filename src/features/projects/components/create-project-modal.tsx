@@ -6,14 +6,14 @@ import { generateProjectKey } from '../utils/generate-project-key'
 import { AiProjectForm } from '../../ai/components/ai-project-form'
 import { boardColors, saveBoardColor } from '../utils/board-color'
 
-type CreateBoardModalProps = { open: boolean; onClose: () => void }
+type CreateProjectModalProps = { open: boolean; onClose: () => void }
 
-export function CreateBoardModal({ open, onClose }: CreateBoardModalProps) {
+export function CreateProjectModal({ open, onClose }: CreateProjectModalProps) {
   const navigate = useNavigate()
   const id = useId()
   const createProjectMutation = useCreateProject()
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const [mode, setMode] = useState<'board' | 'ai'>('board')
+  const [mode, setMode] = useState<'quick' | 'ai'>('quick')
   const [aiBusy, setAiBusy] = useState(false)
   const [title, setTitle] = useState('')
   const [color, setColor] = useState(boardColors[0])
@@ -38,7 +38,7 @@ export function CreateBoardModal({ open, onClose }: CreateBoardModalProps) {
       onClose()
       navigate(`/projects/${result.data.id}/board`)
     } catch {
-      setError('Unable to create the board. Please try again.')
+      setError('Unable to create the project. Please try again.')
     }
   }
 
@@ -46,19 +46,19 @@ export function CreateBoardModal({ open, onClose }: CreateBoardModalProps) {
     <dialog ref={dialogRef} aria-labelledby={`${id}-heading`} onCancel={(event) => { if (aiBusy) event.preventDefault(); else onClose() }}
       className={`fixed inset-0 m-auto max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl backdrop:bg-slate-700/60 ${mode === 'ai' ? 'max-w-5xl' : 'max-w-sm'}`}>
         <div className="mb-4 flex items-center justify-between">
-          <h2 id={`${id}-heading`} className="text-lg font-semibold">{mode === 'ai' ? 'Create a project' : 'Create board'}</h2>
-          <button type="button" onClick={onClose} disabled={aiBusy} aria-label="Close create board" className="rounded-lg bg-slate-100 p-2 text-slate-500 hover:bg-slate-200"><X size={18} /></button>
+          <h2 id={`${id}-heading`} className="text-lg font-semibold">Create project</h2>
+          <button type="button" onClick={onClose} disabled={aiBusy} aria-label="Close create project" className="rounded-lg bg-slate-100 p-2 text-slate-500 hover:bg-slate-200"><X size={18} /></button>
         </div>
         <div className="mb-5 flex gap-2 border-b border-slate-200 pb-3">
-          <button type="button" disabled={aiBusy} onClick={() => setMode('board')} className={`rounded-lg px-3 py-2 text-sm font-medium ${mode === 'board' ? 'bg-blue-50 text-blue-700' : 'text-slate-500'}`}>Simple board</button>
+          <button type="button" disabled={aiBusy} onClick={() => setMode('quick')} className={`rounded-lg px-3 py-2 text-sm font-medium ${mode === 'quick' ? 'bg-blue-50 text-blue-700' : 'text-slate-500'}`}>Quick create</button>
           <button type="button" disabled={aiBusy} onClick={() => setMode('ai')} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${mode === 'ai' ? 'bg-teal-50 text-teal-700' : 'text-slate-500'}`}><Sparkles size={15} />Create with AI</button>
         </div>
         {mode === 'ai' ? <AiProjectForm onClose={onClose} onBusyChange={setAiBusy} /> : <form onSubmit={(event) => void handleCreate(event)}>
         <div className="mb-4 flex h-24 items-end rounded-xl p-3 text-sm font-semibold text-white" style={{ backgroundColor: color }}>
-          <span className="truncate">{title.trim() || 'Your new board'}</span>
+          <span className="truncate">{title.trim() || 'Your new project'}</span>
         </div>
-        <label htmlFor={`${id}-title`} className="mb-1 block text-sm font-medium text-slate-600">Board title</label>
-        <input id={`${id}-title`} autoFocus required value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Enter board title"
+        <label htmlFor={`${id}-title`} className="mb-1 block text-sm font-medium text-slate-600">Project name</label>
+        <input id={`${id}-title`} autoFocus required value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Online shop"
           className="mb-4 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
         <fieldset>
           <legend className="mb-2 text-sm font-medium text-slate-600">Color</legend>
@@ -75,12 +75,10 @@ export function CreateBoardModal({ open, onClose }: CreateBoardModalProps) {
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold hover:bg-slate-50">Cancel</button>
           <button type="submit" disabled={!title.trim() || createProjectMutation.isPending} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
-            {createProjectMutation.isPending ? 'Creating...' : 'Create'}
+            {createProjectMutation.isPending ? 'Creating...' : 'Create project'}
           </button>
         </div>
       </form>}
     </dialog>
   )
 }
-
-export { CreateBoardModal as CreateProjectModal }

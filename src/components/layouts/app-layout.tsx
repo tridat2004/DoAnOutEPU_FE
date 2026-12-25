@@ -20,7 +20,7 @@ import {
 import { logoutApi } from '../../features/auth/api/auth.api'
 import { useAuthStore } from '../../features/auth/store/auth-store'
 import { ChangePasswordDialog } from '../../features/auth/components/change-password-dialog'
-import { CreateBoardModal } from '../../features/projects/components/create-project-modal'
+import { CreateProjectModal } from '../../features/projects/components/create-project-modal'
 import { NotificationDropdown } from '../../features/notifications/components/notification-dropdown'
 import { useNotificationRealtime } from '../../features/notifications/hooks/use-notification-realtime'
 import { useUnreadNotificationCount } from '../../features/notifications/hooks/use-notifications'
@@ -43,7 +43,7 @@ export function AppLayout() {
   const clearAuth = useAuthStore((state) => state.clearAuth)
 
   const [openAccountMenu, setOpenAccountMenu] = useState(false)
-  const [openCreateBoard, setOpenCreateBoard] = useState(false)
+  const [openCreateProject, setOpenCreateProject] = useState(false)
   const [openChangePassword, setOpenChangePassword] = useState(false)
   const [openNotifications, setOpenNotifications] = useState(false)
 
@@ -173,7 +173,7 @@ export function AppLayout() {
                 </div>
                 <button
                   aria-label="Create project"
-                  onClick={() => setOpenCreateBoard(true)}
+                  onClick={() => setOpenCreateProject(true)}
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
                 >
                   <Plus size={15} />
@@ -261,7 +261,7 @@ export function AppLayout() {
       </div>
 
       {openChangePassword && <ChangePasswordDialog onClose={() => setOpenChangePassword(false)} />}
-      <CreateBoardModal open={openCreateBoard} onClose={() => setOpenCreateBoard(false)} />
+      <CreateProjectModal open={openCreateProject} onClose={() => setOpenCreateProject(false)} />
     </div>
   )
 }

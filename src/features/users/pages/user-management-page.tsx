@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Loader2, Search, UserPlus } from 'lucide-react'
+import { Loader2, Search, UserPlus } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ActionsMenu } from '../../../components/common/actions-menu'
 import { FormDialog, FormDialogActions, FormField } from '../../../components/common/form-dialog'
 import { Pagination } from '../../../components/common/pagination'
+import { showSuccess } from '../../../lib/toast'
 import { PASSWORD_HINT, newPassword } from '../../auth/password-rule'
 import { useAuthStore } from '../../auth/store/auth-store'
 import { userError, usersApi, type ManagedUser, type SystemRole } from '../api/users.api'
@@ -37,7 +38,6 @@ export function UserManagementPage() {
   const [onlyActive, setOnlyActive] = useState(false)
   const [page, setPage] = useState(1)
   const [dialog, setDialog] = useState<Dialog | null>(null)
-  const [notice, setNotice] = useState('')
 
   useEffect(() => {
     if (input.trim() === keyword) return
@@ -54,11 +54,10 @@ export function UserManagementPage() {
 
   const done = (message: string) => {
     setDialog(null)
-    setNotice(message)
+    showSuccess(message)
     void client.invalidateQueries({ queryKey: ['admin-users'] })
     void client.invalidateQueries({ queryKey: ['people-directory'] })
   }
-  const open = (next: Dialog) => { setNotice(''); setDialog(next) }
 
   return <div className="mx-auto w-full min-w-0 max-w-6xl space-y-5">
     <header className="flex flex-wrap items-start justify-between gap-3">
@@ -66,7 +65,7 @@ export function UserManagementPage() {
         <h1 className="text-xl font-semibold text-slate-900">User accounts</h1>
         <p className="mt-1 text-sm text-slate-500">Create accounts, reset passwords, and suspend people who leave. Their tasks and history are kept.</p>
       </div>
-      <button type="button" onClick={() => open({ kind: 'create' })} className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800"><UserPlus size={16} />New user</button>
+      <button type="button" onClick={() => setDialog({ kind: 'create' })} className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800"><UserPlus size={16} />New user</button>
     </header>
 
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -79,8 +78,6 @@ export function UserManagementPage() {
         <input value={input} maxLength={100} onChange={e => setInput(e.target.value)} placeholder="Search name, email or username…" aria-label="Search users" className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-teal-600" />
       </label>
     </div>
-
-    {notice && <p role="status" className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800"><CheckCircle2 size={16} />{notice}</p>}
 
     {users.isPending ? <p className="flex items-center gap-2 py-10 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" />Loading accounts…</p>
       : users.isError ? <p role="alert" className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Unable to load accounts. <button type="button" onClick={() => void users.refetch()} className="underline">Retry</button></p>
@@ -100,12 +97,12 @@ export function UserManagementPage() {
               </div>
               <span className="hidden shrink-0 text-xs text-slate-500 sm:block">Created {new Date(user.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
               <ActionsMenu label={`Actions for ${user.fullName}`} actions={[
-                { label: 'Edit details', onClick: () => open({ kind: 'edit', user }) },
-                { label: 'Reset password', onClick: () => open({ kind: 'password', user }) },
+                { label: 'Edit details', onClick: () => setDialog({ kind: 'edit', user }) },
+                { label: 'Reset password', onClick: () => setDialog({ kind: 'password', user }) },
                 // The API also refuses these on your own account.
                 ...(self ? [] : [
-                  { label: user.systemRole === 'ADMIN' ? 'Remove admin role' : 'Make admin', onClick: () => open({ kind: 'role', user }) },
-                  { label: user.isActive ? 'Suspend account' : 'Reactivate account', danger: user.isActive, onClick: () => open({ kind: 'status', user }) },
+                  { label: user.systemRole === 'ADMIN' ? 'Remove admin role' : 'Make admin', onClick: () => setDialog({ kind: 'role', user }) },
+                  { label: user.isActive ? 'Suspend account' : 'Reactivate account', danger: user.isActive, onClick: () => setDialog({ kind: 'status', user }) },
                 ]),
               ]} />
             </li>

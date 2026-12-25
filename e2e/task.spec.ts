@@ -92,6 +92,11 @@ test('a mention reaches the other person at once and opens the task', async ({ p
   await bell.click()
   await other.getByRole('button', { name: /mention/i }).first().click()
   await expect(other.getByText('please check').first()).toBeVisible()
+  // The task opens on top of its board; closing it leaves the person there.
+  await expect(other).toHaveURL(new RegExp(`${project.path('board')}\\?task=${task.id}$`))
+  await other.getByRole('button', { name: 'Close task details' }).click()
+  await expect(other).toHaveURL(new RegExp(`${project.path('board')}$`))
+  await expect(other.getByRole('button', { name: new RegExp(task.title) }).first()).toBeVisible()
   await other.context().close()
 })
 

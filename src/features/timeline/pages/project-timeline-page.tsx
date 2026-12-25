@@ -368,7 +368,7 @@ export function ProjectTimelinePage() {
                   onChange={(event) =>
                     setSelectedAssigneeId(event.target.value)
                   }
-                  className="filter-select h-10 min-w-[150px] rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
+                  className="h-10 w-44 rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
                 >
                   <option value="">All assignees</option>
 
@@ -389,7 +389,7 @@ export function ProjectTimelinePage() {
                 <select
                   value={selectedStatusId}
                   onChange={(event) => setSelectedStatusId(event.target.value)}
-                  className="filter-select h-10 min-w-[150px] rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
+                  className="h-10 w-44 rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
                 >
                   <option value="">All statuses</option>
 
@@ -750,12 +750,15 @@ function TimelineRow({
                 value={item.status?.id || ''}
                 disabled={isDone || isUpdatingStatus}
                 onChange={(event) => onChangeStatus(event.target.value)}
-                className={`h-7 max-w-[150px] appearance-none rounded pl-2 pr-7 text-[10px] font-bold uppercase outline-none transition disabled:cursor-not-allowed ${
+                className={`select-sm h-7 w-28 rounded pl-2 text-[10px] font-bold uppercase outline-none transition disabled:cursor-not-allowed ${
                   isDone
                     ? 'bg-slate-100 text-slate-400 line-through'
                     : 'hover:brightness-95'
                 }`}
-                style={isDone ? undefined : statusTint(getBarColor(item))}
+                style={{
+                  ...(isDone ? {} : statusTint(getBarColor(item))),
+                  ...(isUpdatingStatus ? { backgroundImage: 'none' } : {}),
+                }}
                 title={
                   isDone
                     ? 'Completed tasks cannot be edited'
@@ -771,19 +774,11 @@ function TimelineRow({
                 ))}
               </select>
 
-              {isUpdatingStatus ? (
+              {isUpdatingStatus && (
                 <Loader2
                   size={12}
                   className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 animate-spin text-slate-600"
                 />
-              ) : (
-                <span
-                  className={`pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] ${
-                    isDone ? 'text-slate-400' : 'text-slate-600'
-                  }`}
-                >
-                  ▾
-                </span>
               )}
             </div>
           ) : (

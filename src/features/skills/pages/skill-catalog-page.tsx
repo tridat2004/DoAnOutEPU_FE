@@ -113,7 +113,7 @@ function SkillRow({ skill, busy, targets, onApprove, onSave, onMerge, onDelete }
           {' '}· {new Date(skill.createdAt).toLocaleDateString()}
         </p>
       </div>
-      <select aria-label={`Category for ${skill.name}`} value={skill.category} disabled={busy} onChange={e => onSave({ category: e.target.value })} className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700">
+      <select aria-label={`Category for ${skill.name}`} value={skill.category} disabled={busy} onChange={e => onSave({ category: e.target.value })} className="select-sm h-8 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700">
         {SKILL_CATEGORIES.map(c => <option key={c}>{c}</option>)}
       </select>
       <div className="flex items-center gap-1.5">
@@ -124,7 +124,7 @@ function SkillRow({ skill, busy, targets, onApprove, onSave, onMerge, onDelete }
     </div>
     {merging && <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-3">
       <span className="text-xs text-slate-600">Move everything from <b>{skill.name}</b> into</span>
-      <select aria-label="Merge target" value={target} onChange={e => setTarget(e.target.value)} className="h-8 min-w-48 rounded-md border border-slate-300 bg-white px-2 text-sm">
+      <select aria-label="Merge target" value={target} onChange={e => setTarget(e.target.value)} className="select-sm h-8 min-w-48 rounded-md border border-slate-300 bg-white px-2 text-sm">
         <option value="">Choose a skill…</option>
         {targets.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
       </select>
