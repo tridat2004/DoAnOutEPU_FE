@@ -1,0 +1,31 @@
+{$DOMAIN} {
+	encode zstd gzip
+	root * /srv
+	header Strict-Transport-Security max-age=31536000
+
+	@backend path /api/* /socket.io/*
+	handle @backend {
+		reverse_proxy api:3000 {
+			# The planning agent reports each step as it happens.
+			flush_interval -1
+		}
+	}
+
+	# File names change with their content. A missing one must be a 404, not the app's page.
+	handle /assets/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+		header X-Content-Type-Options nosniff
+		file_server
+	}
+
+	handle {
+		header {
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Referrer-Policy strict-origin-when-cross-origin
+			Cache-Control no-cache
+		}
+		try_files {path} /index.html
+		file_server
+	}
+}
