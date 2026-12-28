@@ -61,6 +61,23 @@ test('another change to the task does not wipe a description being typed', async
   await expect(page.locator('textarea')).toHaveValue('My long text')
 })
 
+test('two people editing one description: the second is warned before replacing the first', async ({ page }) => {
+  const project = await newProject(['member'])
+  const task = await project.newTask({ description: 'Old text' })
+  await openTask(page, project, task.title)
+  await page.getByRole('button', { name: 'Old text' }).click()
+  await page.locator('textarea').fill('My version')
+  await project.people.member.send('patch', `projects/${project.id}/tasks/${task.id}`, { description: 'Their version' })
+  const save = page.getByRole('button', { name: 'Save', exact: true }).first()
+  await save.click()
+  await expect(page.getByRole('alert')).toContainText('Their version')
+  await expect(page.locator('textarea')).toHaveValue('My version')
+  expect((await project.task(task.id)).description).toBe('Their version')
+  await save.click()
+  await expect(page.getByRole('button', { name: 'My version' })).toBeVisible()
+  expect((await project.task(task.id)).description).toBe('My version')
+})
+
 test('files: attach, open, delete', async ({ page }) => {
   const project = await newProject()
   const task = await project.newTask()

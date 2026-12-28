@@ -67,6 +67,8 @@ export type UpdateTaskPayload = {
   allowOverload?: boolean
   title?: string
   description?: string
+  /** What the editor started from; the server refuses the save when someone else changed it since. */
+  previousDescription?: string
   taskTypeId?: string
   priorityId?: string
   assigneeUserId?: string | null

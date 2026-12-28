@@ -103,7 +103,7 @@ export function TaskDetailModal({
     availableStatuses = [],
     onChangeStatus,
 }: Props) {
-    const { data: detailData, isLoading: isDetailLoading } = useTaskDetail(
+    const { data: detailData, isLoading: isDetailLoading, refetch: refetchDetail } = useTaskDetail(
         projectId,
         taskId ?? undefined,
     )
@@ -148,6 +148,10 @@ export function TaskDetailModal({
     const [openMenu, setOpenMenu] = useState<OpenMenu>(null)
     const [descriptionDraft, setDescriptionDraft] = useState('')
     const [isEditingDescription, setIsEditingDescription] = useState(false)
+    /** The description the draft was started from. */
+    const [descriptionBase, setDescriptionBase] = useState('')
+    /** Someone else's version, shown after a save was refused because of it. */
+    const [otherDescription, setOtherDescription] = useState<string | null>(null)
     const [memberKeyword, setMemberKeyword] = useState('')
     const [selectedStatusId, setSelectedStatusId] = useState('')
 
@@ -369,7 +373,23 @@ export function TaskDetailModal({
     }
 
     async function handleSaveDescription() {
-        if (await attempt(updateTaskMutation.mutateAsync({ description: descriptionDraft.trim() }))) setIsEditingDescription(false)
+        const save = updateTaskMutation.mutateAsync({
+            description: descriptionDraft.trim(),
+            previousDescription: descriptionBase,
+        })
+        try {
+            await save
+            setIsEditingDescription(false)
+        } catch (error) {
+            const latest = apiErrorCode(error) === 'TASK_DESCRIPTION_CHANGED' ? (await refetchDetail()).data?.data : undefined
+            if (!latest) {
+                window.alert(profileError(error))
+                return
+            }
+            // Keep the draft. Saving again replaces the version shown, and only that one.
+            setDescriptionBase(latest.description || '')
+            setOtherDescription(latest.description || '')
+        }
     }
 
     async function handleAssignMember(userId: string) {
@@ -768,6 +788,8 @@ export function TaskDetailModal({
                                             onClick={() => {
                                                 // Filled in here only: a change by someone else must not replace what is being typed.
                                                 setDescriptionDraft(task.description || '')
+                                                setDescriptionBase(task.description || '')
+                                                setOtherDescription(null)
                                                 setIsEditingDescription(true)
                                             }}
                                             className="w-full rounded-xl border border-slate-300 bg-white p-4 text-left text-sm text-slate-500 hover:bg-slate-50"
@@ -778,6 +800,16 @@ export function TaskDetailModal({
                                         </button>
                                     ) : (
                                         <div className="rounded-xl border border-slate-300 bg-white p-4">
+                                            {otherDescription !== null && (
+                                                <div role="alert" className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                                                    <p className="font-medium">
+                                                        Someone else changed this description while you were editing. Saving again replaces their version:
+                                                    </p>
+                                                    <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap break-words">
+                                                        {otherDescription.trim() || '(empty)'}
+                                                    </p>
+                                                </div>
+                                            )}
                                             <textarea
                                                 value={descriptionDraft}
                                                 onChange={(e) =>
