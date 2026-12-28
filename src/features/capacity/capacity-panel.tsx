@@ -7,7 +7,7 @@ import { profileError } from '../profile/profile.api'
 import type { TaskItem } from '../tasks/types/task.types'
 export function CapacityNote({value}:{value:Capacity}) {
   return <div className={`mt-2 rounded-lg p-3 text-sm leading-6 ${value.overbookedDays ? 'bg-amber-50 text-amber-800' : 'bg-slate-50 text-slate-600'}`}>
-    {value.status==='unknown' ? 'Availability unknown ? add dates and hours.' : <><strong>{value.overbookedDays ? `${value.overbookedDays} overloaded working days / ${value.overloadHours} excess hours` : `${value.availableHours}h available before assignment`}</strong><details className="mt-1"><summary className="cursor-pointer">Hours breakdown</summary><p>{value.allocatedHours}h allocated + {value.proposedHours}h proposed / {value.capacityHours}h capacity.</p></details></>}
+    {value.status==='unknown' ? 'Availability unknown: add dates and hours.' : <><strong>{value.overbookedDays ? `${value.overbookedDays} overloaded working days / ${value.overloadHours} excess hours` : `${value.availableHours}h available before assignment`}</strong><details className="mt-1"><summary className="cursor-pointer">Hours breakdown</summary><p>{value.allocatedHours}h allocated + {value.proposedHours}h proposed / {value.capacityHours}h capacity.</p></details></>}
     {value.unknownTasks>0 && <p>{value.unknownTasks} tasks missing dates/hours; estimate incomplete.</p>}
   </div>
 }

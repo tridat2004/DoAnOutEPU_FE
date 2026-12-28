@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Upload } from 'lucide-react'
 import { showSuccess } from '../../../lib/toast'
+import { NotificationSettings } from '../../notifications/components/notification-settings'
 import { useAuthStore } from '../../auth/store/auth-store'
 import { profileApi, profileError, type Profile, type SkillChoice } from '../../profile/profile.api'
 import { SkillPicker } from '../../profile/skill-picker'
@@ -11,6 +12,7 @@ export function ProfileDisplayPage() {
   const profile = useQuery({ queryKey: ['my-profile'], queryFn: profileApi.get, retry: false })
   return <div className="mx-auto w-full max-w-6xl space-y-6">
     {profile.isPending ? <p role="status" className="text-sm text-slate-500">Loading profile...</p> : profile.isError ? <div role="alert" className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{profileError(profile.error, 'Unable to load profile.')}<button onClick={() => void profile.refetch()} className="ml-3 underline">Retry</button></div> : <ProfileForm key={profile.data.id} profile={profile.data} />}
+    <NotificationSettings />
   </div>
 }
 function ProfileForm({ profile }: { profile: Profile }) {

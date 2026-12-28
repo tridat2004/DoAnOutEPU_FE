@@ -22,7 +22,7 @@ export function useBoardRealtime(projectId: string, paused: boolean) {
       if (pausedRef.current || !changedRef.current) return
       changedRef.current = false
       void queryClient.invalidateQueries({ queryKey: ['boards', projectId] })
-      void queryClient.invalidateQueries({ queryKey: ['board', projectId] })
+      for (const key of ['board', 'labels', 'task-labels', 'task-checklist']) void queryClient.invalidateQueries({ queryKey: [key, projectId] })
     }, SETTLE_MS)
   }, [projectId, queryClient])
 

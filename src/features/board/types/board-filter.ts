@@ -1,6 +1,8 @@
 export type BoardFilterState = {
   keyword: string
   assigneeIds: string[]
+  /** Tasks with at least one of these labels. */
+  labelIds: string[]
   noAssignee: boolean
   onlyMine: boolean
   completed: boolean
@@ -15,6 +17,7 @@ export type BoardFilterState = {
 export const defaultBoardFilterState: BoardFilterState = {
   keyword: '',
   assigneeIds: [],
+  labelIds: [],
   noAssignee: false,
   onlyMine: false,
   completed: false,

@@ -1,6 +1,8 @@
 import { api } from '../../../lib/axios'
 import type { ApiResponse } from '../../auth/types/auth.types'
 
+import type { Label } from '../../labels/labels.api'
+
 export type BoardTaskItem = {
   id: string
   position?: number
@@ -13,6 +15,9 @@ export type BoardTaskItem = {
   priority: { id: string; code: string; name: string; weight?: number } | null
   assignee: { id: string; fullName: string; avatarUrl?: string | null } | null
   reporter: { id: string; fullName: string } | null
+  labels: Label[]
+  /** null when the task has no checklist. */
+  checklist: { done: number; total: number } | null
 }
 
 export type BoardColumn = {

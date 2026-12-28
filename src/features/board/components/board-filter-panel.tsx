@@ -1,6 +1,8 @@
 import { X, Search, ChevronDown } from 'lucide-react'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { BoardFilterState } from '../types/board-filter'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { defaultBoardFilterState, type BoardFilterState } from '../types/board-filter'
+import { LabelChip } from '../../labels/label-chip'
+import type { Label } from '../../labels/labels.api'
 
 type MemberOption = {
   id: string
@@ -12,6 +14,7 @@ type Props = {
   open: boolean
   value: BoardFilterState
   members: MemberOption[]
+  labels: Label[]
   onChange: (next: BoardFilterState) => void
   onClose: () => void
   currentUserId?: string
@@ -21,6 +24,7 @@ export function BoardFilterPanel({
   open,
   value,
   members,
+  labels,
   onChange,
   onClose,
   currentUserId,
@@ -81,19 +85,7 @@ export function BoardFilterPanel({
   }
 
   function clearAll() {
-    onChange({
-      keyword: '',
-      assigneeIds: [],
-      noAssignee: false,
-      onlyMine: false,
-      completed: false,
-      notCompleted: false,
-      noDueDate: false,
-      overdue: false,
-      dueTomorrow: false,
-      dueNext7Days: false,
-      dueNext30Days: false,
-    })
+    onChange(defaultBoardFilterState)
   }
 
   return (
@@ -198,6 +190,16 @@ export function BoardFilterPanel({
           </div>
         </div>
 
+        {labels.length > 0 && <div className="mt-6">
+          <p className="mb-3 text-sm font-semibold text-slate-700">Labels</p>
+          <div className="max-h-48 space-y-3 overflow-y-auto">{labels.map((label) => <FilterCheckbox
+            key={label.id}
+            checked={value.labelIds.includes(label.id)}
+            label={<LabelChip label={label} />}
+            onChange={() => update('labelIds', value.labelIds.includes(label.id) ? value.labelIds.filter((id) => id !== label.id) : [...value.labelIds, label.id])}
+          />)}</div>
+        </div>}
+
         <div className="mt-6">
           <p className="mb-3 text-sm font-semibold text-slate-700">Card status</p>
 
@@ -272,7 +274,7 @@ function FilterCheckbox({
   onChange,
 }: {
   checked: boolean
-  label: string
+  label: ReactNode
   onChange: () => void
 }) {
   return (
@@ -283,7 +285,7 @@ function FilterCheckbox({
         onChange={onChange}
         className="h-4 w-4 rounded border-slate-300"
       />
-      <span className="text-sm text-slate-700">{label}</span>
+      <span className="min-w-0 text-sm text-slate-700">{label}</span>
     </label>
   )
 }

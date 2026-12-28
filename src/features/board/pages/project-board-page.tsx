@@ -37,6 +37,7 @@ import { BoardFilterPanel } from '../components/board-filter-panel'
 import { AssignmentDialog } from '../../ai/components/assignment-dialog'
 import { SprintPlanDialog } from '../../ai/components/sprint-plan-dialog'
 import { TaskDetailModal } from '../components/task-detail-modal'
+import { useLabels } from '../../labels/labels.api'
 import { useBoardRealtime } from '../hooks/use-board-realtime'
 import {
   defaultBoardFilterState,
@@ -83,6 +84,7 @@ export function ProjectBoardPage() {
   const [openFilterPanel, setOpenFilterPanel] = useState(false)
   const [filters, setFilters] = useState<BoardFilterState>(defaultBoardFilterState)
 
+  const labels = useLabels(projectId).data ?? []
   const filterPanelRef = useRef<HTMLDivElement | null>(null)
   const sensors = useSensors(useSensor(PointerSensor))
   useBoardRealtime(projectId, activeTask !== null || moveTaskMutation.isPending)
@@ -157,6 +159,7 @@ export function ProjectBoardPage() {
     let count = 0
     if (filters.keyword.trim()) count++
     if (filters.assigneeIds.length > 0) count++
+    if (filters.labelIds.length > 0) count++
     if (filters.noAssignee) count++
     if (filters.onlyMine) count++
     if (filters.completed) count++
@@ -509,6 +512,7 @@ export function ProjectBoardPage() {
                 open={openFilterPanel}
                 value={filters}
                 members={memberOptions}
+                labels={labels}
                 currentUserId={currentUser?.id}
                 onChange={setFilters}
                 onClose={() => setOpenFilterPanel(false)}
@@ -595,6 +599,7 @@ function matchesBoardFilters(
     description?: string | null
     assignee?: { id: string } | null
     dueDate?: string | null
+    labels: { id: string }[]
   },
   isCompleted: boolean,
   filters: BoardFilterState,
@@ -610,6 +615,10 @@ function matchesBoardFilters(
     if (!haystack.includes(keyword)) {
       return false
     }
+  }
+
+  if (filters.labelIds.length > 0 && !task.labels.some((label) => filters.labelIds.includes(label.id))) {
+    return false
   }
 
   if (filters.noAssignee && task.assignee) {

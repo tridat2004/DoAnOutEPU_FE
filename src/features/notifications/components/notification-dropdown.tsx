@@ -176,15 +176,16 @@ export function NotificationDropdown({
         )}
       </div>
 
-      {isAdmin && <div className="border-t border-slate-200 px-4 py-3">
-        <Link
+      <div className="flex justify-between gap-3 border-t border-slate-200 px-4 py-3">
+        <Link to="/hub/profile-display#notifications" onClick={onClose} className="text-sm font-medium text-blue-700 hover:underline">Notification settings</Link>
+        {isAdmin && <Link
           to="/hub/activity"
           onClick={onClose}
           className="text-sm font-medium text-blue-700 hover:underline"
         >
           View all activity
-        </Link>
-      </div>}
+        </Link>}
+      </div>
     </div>
   )
 }

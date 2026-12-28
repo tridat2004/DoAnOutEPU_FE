@@ -1,4 +1,6 @@
 import { apiErrorCode, profileError } from '../../profile/profile.api'
+import { Checklist } from '../../checklist/checklist'
+import { LabelPicker, TaskLabels } from '../../labels/label-picker'
 import { SchedulePanel } from '../../capacity/capacity-panel'
 import { TaskSkillsPanel } from '../../ai/components/task-skills-panel'
 import {
@@ -16,6 +18,7 @@ import {
     MessageSquare,
     Paperclip,
     Plus,
+    Tag,
     Trash2,
     UserPlus,
     X,
@@ -88,7 +91,7 @@ type TimelineItem =
         message: string
     }
 
-type OpenMenu = null | 'date' | 'member'
+type OpenMenu = null | 'label' | 'member'
 
 const COMMENT_REACTIONS = ['👍', '❤️', '😂', '😮', '🎉', '🔥']
 
@@ -676,6 +679,20 @@ export function TaskDetailModal({
                                         )}
                                     </div>
 
+                                    <div className="relative">
+                                        <ModalActionButton
+                                            active={openMenu === 'label'}
+                                            icon={<Tag size={16} />}
+                                            label="Labels"
+                                            onClick={() => setOpenMenu((prev) => prev === 'label' ? null : 'label')}
+                                        />
+                                        {openMenu === 'label' && (
+                                            <PopoverCard title="Labels" onClose={() => setOpenMenu(null)}>
+                                                <LabelPicker projectId={projectId} taskId={task.id} canManage={hasPermission('board.manage')} />
+                                            </PopoverCard>
+                                        )}
+                                    </div>
+
                                     <button
                                         type="button"
                                         onClick={handlePickTaskAttachments}
@@ -727,6 +744,8 @@ export function TaskDetailModal({
                                         </button>}
                                     </div>
                                 </section>
+
+                                <TaskLabels projectId={projectId} taskId={task.id} />
 
                                 <section className="mb-8">
                                     <div className="mb-3 flex items-center gap-2">
@@ -805,6 +824,8 @@ export function TaskDetailModal({
                                         </div>
                                     )}
                                 </section>
+
+                                <Checklist key={task.id} projectId={projectId} taskId={task.id} editable={canUpdateTask} />
 
                                 <section>
                                     <div className="mb-3 flex items-center justify-between">
