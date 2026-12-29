@@ -2,6 +2,8 @@
 
 Giao diện web của đồ án tốt nghiệp: hệ thống quản lý dự án nội bộ theo kiểu Jira/Trello, có AI hỗ trợ phân công việc theo kỹ năng và tải công việc.
 
+**Dùng thử:** https://app.nguyentridat.id.vn. Tài khoản và các bước nằm trong [README của backend](https://github.com/tridat2004/DoAnOutEPU_BE#dùng-thử-trên-web).
+
 Đây là một trong ba phần của hệ thống:
 
 | Phần | Công nghệ | Cổng |
