@@ -13,6 +13,7 @@ import {
   Waypoints,
 } from 'lucide-react'
 import { loginApi } from '../api/auth.api'
+import { profileError } from '../../profile/profile.api'
 import { useAuthStore } from '../store/auth-store'
 
 const loginSchema = z.object({
@@ -52,10 +53,8 @@ export function LoginPage() {
         location.state as { from?: { pathname?: string } } | null
       )?.from?.pathname
       navigate(redirectTo || '/hub/workspace-boards', { replace: true })
-    } catch (error: any) {
-      setServerError(
-        error?.response?.data?.message || 'Sign in failed. Please try again.',
-      )
+    } catch (error) {
+      setServerError(profileError(error, 'Sign in failed. Please try again.'))
     }
   }
 

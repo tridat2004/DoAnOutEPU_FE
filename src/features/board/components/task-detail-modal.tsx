@@ -179,10 +179,10 @@ export function TaskDetailModal({
     >(null)
 
     const task = detailData?.data ?? null
-    const comments = commentsData?.data ?? []
-    const histories = historiesData?.data ?? []
+    const comments = useMemo(() => commentsData?.data ?? [], [commentsData])
+    const histories = useMemo(() => historiesData?.data ?? [], [historiesData])
     const taskAttachments = taskAttachmentsData?.data ?? []
-    const members = membersData?.data ?? []
+    const members = useMemo(() => membersData?.data ?? [], [membersData])
     const mentionable = members.map((m) => m.user).filter((m) => m.id !== user?.id)
     const project = projectData?.data
     const roleCode = project?.myRole?.code.toLowerCase()
@@ -225,7 +225,10 @@ export function TaskDetailModal({
         }
     }, [open])
 
-    useEffect(() => {
+    // Reset while rendering, not in an effect, so an old draft never shows for a moment.
+    const [wasOpen, setWasOpen] = useState(open)
+    if (open !== wasOpen) {
+        setWasOpen(open)
         if (!open) {
             setCommentHtml('')
             setCommentSelectedFiles([])
@@ -235,13 +238,13 @@ export function TaskDetailModal({
             setEditingCommentHtml('')
             setOpenReactionCommentId(null)
         }
-    }, [open])
+    }
 
-    useEffect(() => {
-        if (task) {
-            setSelectedStatusId(task.status?.id || '')
-        }
-    }, [task])
+    const [syncedTask, setSyncedTask] = useState(task)
+    if (task !== syncedTask) {
+        setSyncedTask(task)
+        if (task) setSelectedStatusId(task.status?.id || '')
+    }
 
     const timeline = useMemo<TimelineItem[]>(() => {
         const commentItems: TimelineItem[] = comments.map((item) => ({

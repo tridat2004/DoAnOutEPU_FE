@@ -78,7 +78,7 @@ export function ProjectTimelinePage() {
   >({})
 
   const timeline = data?.data
-  const items = timeline?.items || []
+  const items = useMemo(() => timeline?.items ?? [], [timeline])
 
   const config = VIEW_MODE_CONFIG[viewMode]
   const dayWidth = config.dayWidth
@@ -182,7 +182,7 @@ export function ProjectTimelinePage() {
     return Array.from(map.values()).sort((a, b) =>
       a.name.localeCompare(b.name),
     )
-  }, [timeline?.statuses, items])
+  }, [timeline, items])
 
   const filteredItems = useMemo(() => {
     const keyword = searchKeyword.trim().toLowerCase()
